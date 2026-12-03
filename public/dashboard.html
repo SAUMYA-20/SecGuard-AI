@@ -46,10 +46,6 @@
             <span class="nav-icon" data-icon="globe" data-size="16"></span>
             <span class="nav-label">Website Audit</span>
           </button>
-          <button type="button" class="nav-item" data-route="repository-audit" data-section="Workspace" data-title="Repository Audit" data-tooltip="Repository Audit">
-            <span class="nav-icon" data-icon="git-branch" data-size="16"></span>
-            <span class="nav-label">Repository Audit</span>
-          </button>
         </div>
 
         <div class="nav-section">
@@ -619,69 +615,7 @@
             </div>
           </section>
 
-          <!-- ==================== 3. GITHUB REPOSITORY AUDIT ==================== -->
-          <section class="view-panel" id="view-repository-audit">
-            <div class="page-header">
-              <div>
-                <h1 class="page-title">Repository Security Audit</h1>
-                <p class="page-subtitle">Run read-only source checks against a public GitHub repository.</p>
-              </div>
-              <span class="badge badge-accent">Public GitHub repo</span>
-            </div>
-
-            <div class="repo-scan-notice">
-              <span data-icon="info" data-size="17"></span>
-              <p>The public repository is shallow-cloned to a temporary server directory and deleted after scanning. Project scripts are not run, and source is not sent to a scanning service. Anonymous scans are limited to 3 per 15 minutes per IP.</p>
-            </div>
-
-            <form class="card repo-scan-form" id="repositoryScanForm">
-              <div class="repo-scan-fields">
-                <label class="repo-scan-field" for="repositoryUrlInput">
-                  <span>GitHub repository URL</span>
-                  <input class="input-sm" id="repositoryUrlInput" name="repositoryUrl" type="url" required maxlength="2048" placeholder="https://github.com/owner/repository">
-                  <small>Public repository root URLs only; branch and subdirectory URLs are not supported.</small>
-                </label>
-              </div>
-              <div class="repo-scan-actions">
-                <span>Anonymous scans: 3 per 15 minutes per IP; at most 2 run at once.</span>
-                <button class="btn btn-lime" id="repositoryScanButton" type="submit">
-                  <span data-icon="search" data-size="14"></span> Scan repository
-                </button>
-              </div>
-              <div class="repo-scan-status" id="repositoryScanStatus" role="status" aria-live="polite"></div>
-            </form>
-
-            <section class="repo-scan-results" id="repositoryScanResults" aria-live="polite">
-              <div class="page-header">
-                <div>
-                  <h2 class="page-title" id="repositoryScanTitle">Repository findings</h2>
-                  <p class="page-subtitle" id="repositoryScanSummary"></p>
-                </div>
-              </div>
-
-              <div class="repo-scan-metrics">
-                <article class="card repo-scan-metric"><span>Files scanned</span><strong id="repositoryFilesScanned">0</strong></article>
-                <article class="card repo-scan-metric"><span>Declared dependencies</span><strong id="repositoryDependencyCount">0</strong></article>
-                <article class="card repo-scan-metric"><span>Potential findings</span><strong id="repositoryFindingCount">0</strong></article>
-              </div>
-
-              <div class="card repo-findings-card">
-                <div class="card-header">
-                  <div class="card-title">Review findings</div>
-                  <span class="badge badge-neutral" id="repositoryScanTimestamp"></span>
-                </div>
-                <div class="table-wrap">
-                  <table class="data-table">
-                    <thead><tr><th>Severity</th><th>Finding</th><th>Location</th><th>Suggested action</th></tr></thead>
-                    <tbody id="repositoryFindingsBody"></tbody>
-                  </table>
-                </div>
-              </div>
-              <p class="repo-scan-footnote" id="repositoryScanFootnote"></p>
-            </section>
-          </section>
-
-          <!-- ==================== 4. VULNERABILITIES EXPLORER ==================== -->
+          <!-- ==================== 3. VULNERABILITIES EXPLORER ==================== -->
           <section class="view-panel" id="view-vulnerabilities">
             <div class="page-header">
               <div>
@@ -717,7 +651,7 @@
             <div class="findings-grid" id="vulnExplorerGrid"></div>
           </section>
 
-          <!-- ==================== 5. AI SECURITY COPILOT ==================== -->
+          <!-- ==================== 4. AI SECURITY COPILOT ==================== -->
           <section class="view-panel" id="view-copilot">
             <div class="page-header">
               <div>
@@ -774,7 +708,7 @@
             </div>
           </section>
 
-          <!-- ==================== 6. AUDIT HISTORY ==================== -->
+          <!-- ==================== 5. AUDIT HISTORY ==================== -->
           <section class="view-panel" id="view-history">
             <div class="page-header">
               <div>
@@ -822,7 +756,7 @@
             </div>
           </section>
 
-          <!-- ==================== 7. REPORTS ==================== -->
+          <!-- ==================== 6. REPORTS ==================== -->
           <section class="view-panel" id="view-reports">
             <div class="page-header">
               <div>

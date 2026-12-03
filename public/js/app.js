@@ -187,7 +187,7 @@
   // ==================== ROUTING ====================
   function navigateTo(route) {
     const validRoutes = [
-      'overview', 'website-audit', 'repository-audit',
+      'overview', 'website-audit',
       'vulnerabilities', 'copilot',
       'history', 'reports', 'settings'
     ];
@@ -871,76 +871,6 @@
       btn.disabled = false;
       label.textContent = 'Dispatch Audit';
     }
-  }
-
-  async function runRepositoryAudit() {
-    const button = document.getElementById('repositoryScanButton');
-    const status = document.getElementById('repositoryScanStatus');
-    const results = document.getElementById('repositoryScanResults');
-    const repositoryUrl = document.getElementById('repositoryUrlInput').value.trim();
-
-    button.disabled = true;
-    status.className = 'repo-scan-status';
-    status.textContent = 'Downloading and scanning the public GitHub repository…';
-    results.classList.remove('show');
-
-    try {
-      const response = await fetch('/api/repository-audit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ repositoryUrl })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Repository scan failed.');
-
-      renderRepositoryAudit(data.result);
-      status.classList.add('success');
-      status.textContent = `Scan complete for ${data.result.repository}. Review potential findings below.`;
-      results.classList.add('show');
-    } catch (error) {
-      status.classList.add('error');
-      status.textContent = error.message || 'Repository scan failed.';
-    } finally {
-      button.disabled = false;
-    }
-  }
-
-  function renderRepositoryAudit(result) {
-    const summary = result.summary;
-    document.getElementById('repositoryScanTitle').textContent = result.repository;
-    document.getElementById('repositoryScanSummary').textContent =
-      `${result.source || result.path} · ${summary.findings} potential finding${summary.findings === 1 ? '' : 's'}`;
-    document.getElementById('repositoryFilesScanned').textContent = summary.filesScanned;
-    document.getElementById('repositoryDependencyCount').textContent = summary.declaredDependencies;
-    document.getElementById('repositoryFindingCount').textContent = summary.findings;
-    document.getElementById('repositoryScanTimestamp').textContent = new Date(result.scannedAt).toLocaleString();
-    document.getElementById('repositoryScanFootnote').textContent = summary.truncated
-      ? 'The scan reached a safety limit. Results may be incomplete; narrow the checkout or exclude generated files.'
-      : `Read ${Math.round(summary.bytesRead / 1024)} KB across ${summary.packageManifests} package.json manifest${summary.packageManifests === 1 ? '' : 's'}. Findings are heuristic and require manual review.`;
-
-    const body = document.getElementById('repositoryFindingsBody');
-    if (result.findings.length === 0) {
-      body.innerHTML = '<tr><td colspan="4">No matching patterns found in the scanned files.</td></tr>';
-      return;
-    }
-
-    const severityClasses = {
-      critical: 'badge-critical',
-      high: 'badge-warning',
-      medium: 'badge-info',
-      low: 'badge-neutral'
-    };
-    body.innerHTML = result.findings.map((finding) => {
-      const badgeClass = severityClasses[finding.severity] || 'badge-neutral';
-      return `<tr>
-        <td><span class="badge ${badgeClass}">${escapeHtml(finding.severity)}</span></td>
-        <td><strong>${escapeHtml(finding.title)}</strong><div class="repo-finding-detail">${escapeHtml(finding.description)}</div></td>
-        <td><span class="repo-finding-location">${escapeHtml(finding.file)}:${escapeHtml(finding.line)}</span></td>
-        <td>${escapeHtml(finding.remediation)}</td>
-      </tr>`;
-    }).join('');
   }
 
   async function pollAuditJob(jobId, targetUrl, onProgress) {
@@ -1827,10 +1757,6 @@
       }
     });
     document.getElementById('dispatchBtn').addEventListener('click', dispatchAudit);
-    document.getElementById('repositoryScanForm').addEventListener('submit', (event) => {
-      event.preventDefault();
-      runRepositoryAudit();
-    });
     document.querySelectorAll('.preset-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         targetInput.value = btn.dataset.url;

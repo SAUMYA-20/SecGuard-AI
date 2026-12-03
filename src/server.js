@@ -6,7 +6,6 @@ const mongoose = require('mongoose');
 const path = require('path');
 
 const auditRoutes = require('./routes/audit');
-const repositoryAuditRoutes = require('./routes/repositoryAudit');
 const { getRedisStatus } = require('./queue/connection');
 
 // Auto-register the audit worker so a single 'npm start' handles API and queue execution.
@@ -47,7 +46,6 @@ app.use(
 );
 
 app.use('/api', auditRoutes);
-app.use('/api', repositoryAuditRoutes);
 
 app.get('/api/health', (req, res) => {
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.startsWith('AQ.'));
