@@ -188,7 +188,7 @@
   function navigateTo(route) {
     const validRoutes = [
       'overview', 'website-audit', 'repository-audit',
-      'vulnerabilities', 'copilot', 'monitoring',
+      'vulnerabilities', 'copilot',
       'history', 'reports', 'settings'
     ];
     const targetRoute = validRoutes.includes(route) ? route : 'overview';
@@ -225,7 +225,6 @@
     if (targetRoute === 'vulnerabilities') renderVulnerabilitiesExplorer();
     if (targetRoute === 'copilot') renderCopilotWorkspace();
     if (targetRoute === 'history') renderHistoryTable();
-    if (targetRoute === 'monitoring') renderMonitoringTable();
     if (targetRoute === 'reports') renderReportsView();
     if (targetRoute === 'settings') renderSettingsDiagnostics();
   }
@@ -240,8 +239,8 @@
       const dot = document.getElementById('healthOverallDot');
       const txt = document.getElementById('healthOverallText');
       if (data.status === 'ok') {
-        dot.className = 'status-dot' + (data.mongo ? '' : ' warn');
-        txt.textContent = data.mongo ? 'All Systems Online' : 'Standalone Mode';
+        dot.className = `status-dot${data.mongo && data.redis ? '' : ' warn'}`;
+        txt.textContent = !data.mongo ? 'Standalone Mode' : data.redis ? 'All Systems Online' : 'In-memory async mode';
       } else {
         dot.className = 'status-dot error';
         txt.textContent = 'Degraded';
@@ -314,7 +313,6 @@
     updateVulnNavBadge();
     renderOverview();
     renderHistoryTable();
-    renderMonitoringTable();
     renderVulnerabilitiesExplorer();
     renderReportsView();
   }
@@ -446,18 +444,27 @@
   function renderOverviewConfigList(latest) {
     const el = document.getElementById('overviewConfigList');
     if (!latest || !latest.headers) {
-      el.innerHTML = '<div class="empty-state"><div class="empty-desc">Run a website audit to populate header, TLS, and DOM controls.</div></div>';
+      el.innerHTML = '<div class="empty-state"><div class="empty-desc">Run a website audit to populate header, TLS, DOM, and JavaScript controls.</div></div>';
       return;
     }
     const h = latest.headers || {};
     const d = latest.domAnalysis || {};
+    const js = d.javascriptAnalysis || {};
     const rows = [
       { label: 'Content-Security-Policy', ok: Boolean(h.csp) },
       { label: 'Strict-Transport-Security', ok: Boolean(h.hsts) },
       { label: 'X-Frame-Options', ok: Boolean(h.xFrame) },
       { label: 'X-Content-Type-Options', ok: Boolean(h.xContentTypeOptions) },
       { label: 'TLS Trust Chain', ok: !(h.tls && h.tls.authorized === false) },
-      { label: 'DOM Script & Form Hygiene', ok: !d.vulnerableJQueryDetected && !d.formActionHttp }
+      { label: 'DOM Script & Form Hygiene', ok: !d.vulnerableJQueryDetected && !d.formActionHttp && !d.possibleExposedSecret },
+      {
+        label: 'JavaScript Source Review',
+        ok: js.status === 'complete'
+          && !(js.dynamicCodeExecutionCount || 0)
+          && !(js.unsafeDomSinkCount || 0)
+          && !(js.insecureHttpReferenceCount || 0)
+          && !(js.hardcodedCredentialCount || 0)
+      }
     ];
     el.innerHTML = rows.map((r) => `
       <div class="config-row">
@@ -658,7 +665,10 @@
           !d.vulnerableJQueryDetected,
           !d.formActionHttp,
           !d.possibleExposedSecret,
-          (d.inlineScriptCount || 0) <= 3
+          (d.inlineScriptCount || 0) <= 3,
+          !(d.javascriptAnalysis || {}).dynamicCodeExecutionCount,
+          !(d.javascriptAnalysis || {}).unsafeDomSinkCount,
+          !(d.javascriptAnalysis || {}).insecureHttpReferenceCount
         ];
         domPct = Math.round((domChecks.filter(Boolean).length / domChecks.length) * 100);
       }
@@ -802,7 +812,12 @@
       durationMs: null,
       detail: i === 0 ? 'Validating target' : 'Waiting'
     }));
-    renderPipelineStages(initialStages);
+    let displayedStages = initialStages;
+    const updatePipelineStages = (stages) => {
+      displayedStages = stages;
+      renderPipelineStages(stages);
+    };
+    updatePipelineStages(initialStages);
 
     const syncMode = state.scanMode === 'sync';
 
@@ -821,12 +836,12 @@
       if (data.returnvalue) {
         auditResult = data.returnvalue;
       } else {
-        auditResult = await pollAuditJob(data.jobId, raw);
+        auditResult = await pollAuditJob(data.jobId, raw, updatePipelineStages);
       }
 
       if (auditResult) {
         if (Array.isArray(auditResult.stages)) {
-          renderPipelineStages(auditResult.stages);
+          updatePipelineStages(auditResult.stages);
         }
         pipeBadge.className = 'badge badge-success';
         pipeBadge.textContent = 'Completed';
@@ -846,10 +861,11 @@
       pipeBadge.textContent = 'Failed';
       statusBadge.className = 'badge badge-critical';
       statusBadge.innerHTML = `${window.lucideIcon('x-circle', 12)} Error`;
-      const errStages = initialStages.map((s, idx) =>
-        idx === 0 ? { ...s, status: 'failed', detail: err.message } : s
+      const failedStageIndex = displayedStages.findIndex((stage) => stage.status === 'active');
+      const errStages = displayedStages.map((stage, idx) =>
+        idx === failedStageIndex ? { ...stage, status: 'failed', detail: err.message } : stage
       );
-      renderPipelineStages(errStages);
+      updatePipelineStages(errStages);
       addNotification('Audit Failed', `${raw}: ${err.message}`, 'error');
     } finally {
       btn.disabled = false;
@@ -927,24 +943,27 @@
     }).join('');
   }
 
-  async function pollAuditJob(jobId, targetUrl) {
+  async function pollAuditJob(jobId, targetUrl, onProgress) {
     for (let i = 0; i < 80; i++) {
       await new Promise((r) => setTimeout(r, 500));
+      let job;
       try {
         const res = await fetch(`/api/audit/${jobId}`);
         if (!res.ok) continue;
-        const job = await res.json();
-        if (job.progress && Array.isArray(job.progress.stages)) {
-          renderPipelineStages(job.progress.stages);
-        }
-        if (job.state === 'completed' && job.returnvalue) {
-          return job.returnvalue;
-        }
-        if (job.state === 'failed') {
-          throw new Error(job.failedReason || 'Worker execution failed');
-        }
-      } catch (err) {
-        if (err.message && err.message.includes('failed')) throw err;
+        job = await res.json();
+      } catch (error) {
+        continue;
+      }
+
+      if (!job || typeof job !== 'object') continue;
+      if (job.progress && Array.isArray(job.progress.stages) && typeof onProgress === 'function') {
+        onProgress(job.progress.stages);
+      }
+      if (job.state === 'completed' && job.returnvalue) {
+        return job.returnvalue;
+      }
+      if (job.state === 'failed') {
+        throw new Error(job.failedReason || 'Worker execution failed');
       }
 
       if (i === 16) {
@@ -1068,17 +1087,22 @@
 
     // Client-Side DOM Tab
     const dom = result.domAnalysis || {};
+    const js = dom.javascriptAnalysis || {};
     const domVal = dom.isSimulated ? 'simulated' : 'verified';
     document.getElementById('domSourceBadge').innerHTML = dom.isSimulated
       ? '<span class="badge badge-warning">Simulated Fallback</span>'
-      : '<span class="badge badge-success">Live Cheerio AST</span>';
+      : `<span class="badge ${js.status === 'complete' ? 'badge-success' : 'badge-warning'}">Live DOM · JS ${escapeHtml(js.status || 'unavailable')}</span>`;
 
     document.getElementById('domTelemetryTableBody').innerHTML = `
       <tr><td><strong>Inline Scripts</strong></td><td class="mono">${dom.inlineScriptCount || 0} inline tags</td><td><span class="badge ${(dom.inlineScriptCount || 0) > 3 ? 'badge-warning' : 'badge-success'}">${(dom.inlineScriptCount || 0) > 3 ? 'Moderate' : 'Low'}</span></td><td>${getValidationBadge(dom.inlineScriptCount > 3 && !dom.isSimulated ? 'potential' : domVal)}</td></tr>
       <tr><td><strong>External Scripts</strong></td><td class="mono">${dom.externalScriptCount || 0} scripts (${dom.sriMissingCount || 0} missing SRI)</td><td><span class="badge ${(dom.sriMissingCount || 0) > 0 ? 'badge-info' : 'badge-success'}">${(dom.sriMissingCount || 0) > 0 ? 'SRI Recommended' : 'Good'}</span></td><td>${getValidationBadge(domVal)}</td></tr>
+      <tr><td><strong>JavaScript Source Coverage</strong></td><td class="mono">${js.scriptsAnalyzed || 0} inspected · ${js.scriptsSkipped || 0} skipped · ${js.scriptsFailed || 0} failures · ${js.scriptsTruncated || 0} truncated</td><td><span class="badge ${js.status === 'complete' ? 'badge-success' : (dom.isSimulated ? 'badge-warning' : 'badge-info')}">${dom.isSimulated ? 'Unavailable' : escapeHtml(js.status || 'Unavailable')}</span></td><td>${getValidationBadge(dom.isSimulated ? 'simulated' : (js.status === 'complete' ? 'verified' : 'potential'))}</td></tr>
+      <tr><td><strong>Dynamic Code Evaluation</strong></td><td>${js.dynamicCodeExecutionCount || 0} eval()/new Function() pattern(s)</td><td><span class="badge ${(js.dynamicCodeExecutionCount || 0) > 0 ? 'badge-warning' : 'badge-success'}">${(js.dynamicCodeExecutionCount || 0) > 0 ? 'Review' : 'None found'}</span></td><td>${getValidationBadge((js.dynamicCodeExecutionCount || 0) > 0 ? 'potential' : domVal)}</td></tr>
+      <tr><td><strong>HTML-Writing DOM Sinks</strong></td><td>${js.unsafeDomSinkCount || 0} sink pattern(s)</td><td><span class="badge ${(js.unsafeDomSinkCount || 0) > 0 ? 'badge-warning' : 'badge-success'}">${(js.unsafeDomSinkCount || 0) > 0 ? 'Review data flow' : 'None found'}</span></td><td>${getValidationBadge((js.unsafeDomSinkCount || 0) > 0 ? 'potential' : domVal)}</td></tr>
+      <tr><td><strong>Plain HTTP References</strong></td><td>${js.insecureHttpReferenceCount || 0} URL literal(s)</td><td><span class="badge ${(js.insecureHttpReferenceCount || 0) > 0 ? 'badge-warning' : 'badge-success'}">${(js.insecureHttpReferenceCount || 0) > 0 ? 'Review' : 'None found'}</span></td><td>${getValidationBadge((js.insecureHttpReferenceCount || 0) > 0 ? 'potential' : domVal)}</td></tr>
       <tr><td><strong>Legacy jQuery (1.x/2.x)</strong></td><td>${dom.vulnerableJQueryDetected ? 'Outdated jQuery detected' : 'None detected'}</td><td><span class="badge ${dom.vulnerableJQueryDetected ? 'badge-critical' : 'badge-success'}">${dom.vulnerableJQueryDetected ? 'Critical' : 'Clean'}</span></td><td>${getValidationBadge(domVal)}</td></tr>
       <tr><td><strong>Form Actions</strong></td><td>${dom.formActionHttp ? `${dom.insecureFormActionCount || 1} HTTP form(s)` : 'HTTPS / Relative only'}</td><td><span class="badge ${dom.formActionHttp ? 'badge-critical' : 'badge-success'}">${dom.formActionHttp ? 'High Risk' : 'Secure'}</span></td><td>${getValidationBadge(domVal)}</td></tr>
-      <tr><td><strong>Exposed Token Pattern</strong></td><td>${dom.possibleExposedSecret ? 'Potential credential string matched' : 'No secret patterns'}</td><td><span class="badge ${dom.possibleExposedSecret ? 'badge-warning' : 'badge-success'}">${dom.possibleExposedSecret ? 'Review' : 'Clean'}</span></td><td>${getValidationBadge(dom.possibleExposedSecret && !dom.isSimulated ? 'potential' : domVal)}</td></tr>
+      <tr><td><strong>Credential-Like Literal</strong></td><td>${dom.possibleExposedSecret ? 'Potential credential pattern matched (value redacted)' : 'No credential patterns'}</td><td><span class="badge ${dom.possibleExposedSecret ? 'badge-warning' : 'badge-success'}">${dom.possibleExposedSecret ? 'Review' : 'Clean'}</span></td><td>${getValidationBadge(dom.possibleExposedSecret && !dom.isSimulated ? 'potential' : domVal)}</td></tr>
     `;
 
     const samples = dom.externalScriptsSample || [];
@@ -1091,7 +1115,7 @@
     document.getElementById('tabVulnCount').textContent = String(findings.length);
     document.getElementById('reportFindingsGrid').innerHTML = findings.length > 0
       ? findings.map((f) => renderFindingCardHtml(f, result.url)).join('')
-      : '<div class="card"><div class="empty-state"><div class="empty-title">No vulnerabilities flagged</div><div class="empty-desc">All evaluated headers, TLS checks, and DOM AST vectors passed.</div></div></div>';
+      : '<div class="card"><div class="empty-state"><div class="empty-title">No vulnerabilities flagged</div><div class="empty-desc">All evaluated headers, TLS checks, DOM vectors, and static JavaScript patterns passed.</div></div></div>';
 
     // AI Remediation Tab
     document.getElementById('aiSourceHeaderBadges').innerHTML = `
@@ -1476,30 +1500,6 @@
     }).join('');
   }
 
-  function renderMonitoringTable() {
-    const tbody = document.getElementById('monitoringTargetsBody');
-    const byUrl = new Map();
-    state.history.forEach((a) => {
-      const k = a.normalizedUrl || a.url;
-      if (!byUrl.has(k)) byUrl.set(k, a);
-    });
-    const list = Array.from(byUrl.values());
-    if (list.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--text-secondary);">No manually audited targets yet.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = list.map((a) => `
-      <tr>
-        <td class="mono">${escapeHtml(a.url)}</td>
-        <td class="mono" style="font-weight:600;">${a.score ?? a.securityScore}/100</td>
-        <td><span class="badge ${getGradeBadgeClass(a.grade)}">${escapeHtml(a.grade || '--')}</span></td>
-        <td><span class="badge badge-neutral">${escapeHtml(a.trend || 'baseline')}</span></td>
-        <td style="font-size:12px;color:var(--text-secondary);">${formatTimestamp(a.timestamp)}</td>
-        <td><button type="button" class="btn btn-secondary btn-sm" onclick="window.secguardRunTarget('${escapeHtml(a.url)}')">Run Manual Audit</button></td>
-      </tr>
-    `).join('');
-  }
-
   function renderReportsView() {
     const el = document.getElementById('reportsSummaryBody');
     const r = state.activeAudit;
@@ -1592,15 +1592,16 @@
 
     const container = document.getElementById('pdfPrintContainer');
     const score = r.score ?? r.securityScore ?? 0;
+    const h = r.headers || {};
+    const dom = r.domAnalysis || {};
+    const js = dom.javascriptAnalysis || {};
     document.getElementById('pdfAuditDate').textContent = new Date(r.timestamp || Date.now()).toUTCString();
     document.getElementById('pdfTargetUrl').textContent = r.url;
     document.getElementById('pdfScoreText').textContent = `${score}/100`;
     document.getElementById('pdfGradeBadge').textContent = `GRADE ${r.grade}`;
     document.getElementById('pdfEvidenceSummary').textContent =
-      `Headers: ${r.headers?.isSimulated ? 'Simulated' : 'Live'} · DOM: ${r.domAnalysis?.isSimulated ? 'Simulated' : 'Live'} · AI: ${r.aiSource === 'gemini' ? 'Gemini' : 'Rule-Based'}`;
+      `Headers: ${h.isSimulated ? 'Simulated' : 'Live'} · DOM: ${dom.isSimulated ? 'Simulated' : 'Live'} · JavaScript: ${js.scriptsAnalyzed || 0} sources (${js.status || 'unavailable'}) · AI: ${r.aiSource === 'gemini' ? 'Gemini' : 'Rule-Based'}`;
 
-    const h = r.headers || {};
-    const dom = r.domAnalysis || {};
     const tls = h.tls || r.ssl || {};
 
     const headersDef = [
@@ -1629,6 +1630,10 @@
 
     document.getElementById('pdfDomTableBody').innerHTML = `
       <tr><td style="padding:5px;border:1px solid #E2E8F0;">Inline scripts</td><td style="padding:5px;border:1px solid #E2E8F0;">${dom.inlineScriptCount || 0}</td><td style="padding:5px;border:1px solid #E2E8F0;">${(dom.inlineScriptCount || 0) > 3 ? 'MODERATE' : 'LOW'}</td></tr>
+      <tr><td style="padding:5px;border:1px solid #E2E8F0;">JavaScript source coverage</td><td style="padding:5px;border:1px solid #E2E8F0;">${js.scriptsAnalyzed || 0} inspected; ${js.scriptsSkipped || 0} skipped; ${js.scriptsFailed || 0} failures; ${js.scriptsTruncated || 0} truncated</td><td style="padding:5px;border:1px solid #E2E8F0;">${escapeHtml(js.status || 'UNAVAILABLE').toUpperCase()}</td></tr>
+      <tr><td style="padding:5px;border:1px solid #E2E8F0;">Dynamic evaluation</td><td style="padding:5px;border:1px solid #E2E8F0;">${js.dynamicCodeExecutionCount || 0} patterns</td><td style="padding:5px;border:1px solid #E2E8F0;">${(js.dynamicCodeExecutionCount || 0) > 0 ? 'REVIEW' : 'NONE FOUND'}</td></tr>
+      <tr><td style="padding:5px;border:1px solid #E2E8F0;">HTML-writing DOM sinks</td><td style="padding:5px;border:1px solid #E2E8F0;">${js.unsafeDomSinkCount || 0} patterns</td><td style="padding:5px;border:1px solid #E2E8F0;">${(js.unsafeDomSinkCount || 0) > 0 ? 'REVIEW' : 'NONE FOUND'}</td></tr>
+      <tr><td style="padding:5px;border:1px solid #E2E8F0;">HTTP URL references</td><td style="padding:5px;border:1px solid #E2E8F0;">${js.insecureHttpReferenceCount || 0} patterns</td><td style="padding:5px;border:1px solid #E2E8F0;">${(js.insecureHttpReferenceCount || 0) > 0 ? 'REVIEW' : 'NONE FOUND'}</td></tr>
       <tr><td style="padding:5px;border:1px solid #E2E8F0;">Legacy jQuery</td><td style="padding:5px;border:1px solid #E2E8F0;">${dom.vulnerableJQueryDetected ? 'Detected' : 'Clean'}</td><td style="padding:5px;border:1px solid #E2E8F0;">${dom.vulnerableJQueryDetected ? 'CRITICAL' : 'CLEAN'}</td></tr>
       <tr><td style="padding:5px;border:1px solid #E2E8F0;">Form actions</td><td style="padding:5px;border:1px solid #E2E8F0;">${dom.formActionHttp ? 'HTTP' : 'HTTPS'}</td><td style="padding:5px;border:1px solid #E2E8F0;">${dom.formActionHttp ? 'HIGH RISK' : 'SECURE'}</td></tr>
     `;
@@ -1640,7 +1645,17 @@
     state.pdfCharts = [];
 
     const passedH = headersDef.filter((x) => x.val).length;
-    const domClean = (dom.vulnerableJQueryDetected ? 0 : 1) + (dom.formActionHttp ? 0 : 1) + ((dom.inlineScriptCount || 0) <= 3 ? 1 : 0);
+    const domChecks = [
+      !dom.vulnerableJQueryDetected,
+      !dom.formActionHttp,
+      !dom.possibleExposedSecret,
+      (dom.inlineScriptCount || 0) <= 3,
+      !(js.dynamicCodeExecutionCount || 0),
+      !(js.unsafeDomSinkCount || 0),
+      !(js.insecureHttpReferenceCount || 0),
+      js.status === 'complete'
+    ];
+    const domClean = domChecks.filter(Boolean).length;
     const findings = r.structuredFindings || [];
 
     state.pdfCharts.push(new Chart(document.getElementById('pdfScoreChart'), {
@@ -1650,7 +1665,7 @@
     }));
     state.pdfCharts.push(new Chart(document.getElementById('pdfVectorChart'), {
       type: 'pie',
-      data: { labels: ['H Pass', 'H Miss', 'DOM Pass', 'DOM Issue'], datasets: [{ data: [passedH, 6 - passedH, domClean, 3 - domClean], backgroundColor: ['#B9FF66', '#EF4444', '#191A23', '#F59E0B'], borderWidth: 1, borderColor: '#fff' }] },
+      data: { labels: ['H Pass', 'H Miss', 'DOM Pass', 'DOM Issue'], datasets: [{ data: [passedH, 6 - passedH, domClean, domChecks.length - domClean], backgroundColor: ['#B9FF66', '#EF4444', '#191A23', '#F59E0B'], borderWidth: 1, borderColor: '#fff' }] },
       options: { responsive: false, animation: false, plugins: { legend: { display: false } } }
     }));
     state.pdfCharts.push(new Chart(document.getElementById('pdfSeverityChart'), {
@@ -1816,7 +1831,6 @@
       event.preventDefault();
       runRepositoryAudit();
     });
-
     document.querySelectorAll('.preset-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         targetInput.value = btn.dataset.url;

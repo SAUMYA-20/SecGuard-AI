@@ -63,11 +63,6 @@
             <span class="nav-icon" data-icon="sparkles" data-size="16"></span>
             <span class="nav-label">AI Security Copilot</span>
           </button>
-          <button type="button" class="nav-item" data-route="monitoring" data-section="Security Intelligence" data-title="Continuous Monitoring" data-tooltip="Continuous Monitoring (Upcoming)">
-            <span class="nav-icon" data-icon="activity" data-size="16"></span>
-            <span class="nav-label">Continuous Monitoring</span>
-            <span class="nav-badge upcoming">Upcoming</span>
-          </button>
         </div>
 
         <div class="nav-section">
@@ -259,7 +254,7 @@
 
               <div class="kpi-card">
                 <div class="kpi-top">
-                  <span class="kpi-label">Monitored Surfaces</span>
+                  <span class="kpi-label">Audited Websites</span>
                   <div class="kpi-icon teal" data-icon="globe" data-size="15"></div>
                 </div>
                 <div class="kpi-value-row">
@@ -317,7 +312,7 @@
                 <div class="card-body">
                   <div class="config-list" id="overviewConfigList">
                     <div class="empty-state">
-                      <div class="empty-desc">Run a website audit to inspect header, TLS, and DOM controls.</div>
+                      <div class="empty-desc">Run a website audit to inspect headers, TLS, DOM, and JavaScript controls.</div>
                     </div>
                   </div>
                 </div>
@@ -334,7 +329,7 @@
               </div>
             </div>
 
-            <!-- Latest Findings & Monitored Websites -->
+            <!-- Latest Findings & Recently Audited Websites -->
             <div class="dashboard-grid-2-1">
               <div class="card">
                 <div class="card-header">
@@ -452,7 +447,7 @@
                     </div>
                     <div class="report-facts">
                       <span><span data-icon="clock" data-size="13"></span> <span id="reportTimestamp">--</span></span>
-                      <span><span data-icon="radar" data-size="13"></span> <span id="reportCoverage">6 Headers · TLS · DOM AST · Scoring · AI</span></span>
+                      <span><span data-icon="radar" data-size="13"></span> <span id="reportCoverage">6 Headers · TLS · DOM AST · JavaScript Source · Scoring · AI</span></span>
                     </div>
                     <div class="evidence-pills" id="reportEvidencePills"></div>
                   </div>
@@ -555,7 +550,7 @@
               <div class="tab-pane" id="tab-client">
                 <div class="card">
                   <div class="card-header">
-                    <div class="card-title">Client-Side DOM AST &amp; Script Analysis</div>
+                    <div class="card-title">Client-Side DOM &amp; JavaScript Source Analysis</div>
                     <span id="domSourceBadge"></span>
                   </div>
                   <div class="table-wrap">
@@ -779,50 +774,7 @@
             </div>
           </section>
 
-          <!-- ==================== 6. CONTINUOUS MONITORING (UPCOMING) ==================== -->
-          <section class="view-panel" id="view-monitoring">
-            <div class="page-header">
-              <div>
-                <h1 class="page-title">Continuous Monitoring</h1>
-                <p class="page-subtitle">Automated scheduled surface rescans, score drift alerts, and certificate expiration watches.</p>
-              </div>
-              <span class="badge badge-accent">Upcoming Automation</span>
-            </div>
-
-            <div class="upcoming-banner">
-              <span data-icon="info" data-size="18" style="color:var(--text);flex-shrink:0;margin-top:2px;"></span>
-              <div>
-                <strong style="font-size:13.5px;">Automated Cron Scheduling &amp; Webhook Alerting Not Yet Enabled</strong>
-                <p style="font-size:13px;color:var(--text-secondary);margin-top:2px;">
-                  Repeatable BullMQ background schedules, Slack/PagerDuty alert webhooks, and continuous TLS expiry monitors require a dedicated cron scheduler service not yet exposed in the backend API. Below are the targets you have manually audited so far, with one-click re-scan support.
-                </p>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">Previously Audited Targets (Manual Rescan Available)</div>
-                <button type="button" class="btn btn-secondary btn-sm" data-goto="website-audit">Run Manual Audit</button>
-              </div>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Target URL</th>
-                      <th>Latest Score</th>
-                      <th>Grade</th>
-                      <th>Drift Trend</th>
-                      <th>Last Checked</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="monitoringTargetsBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-
-          <!-- ==================== 7. AUDIT HISTORY ==================== -->
+          <!-- ==================== 6. AUDIT HISTORY ==================== -->
           <section class="view-panel" id="view-history">
             <div class="page-header">
               <div>
@@ -870,7 +822,7 @@
             </div>
           </section>
 
-          <!-- ==================== 8. REPORTS ==================== -->
+          <!-- ==================== 7. REPORTS ==================== -->
           <section class="view-panel" id="view-reports">
             <div class="page-header">
               <div>
@@ -908,7 +860,7 @@
             </div>
           </section>
 
-          <!-- ==================== 9. SETTINGS ==================== -->
+          <!-- ==================== 8. SETTINGS ==================== -->
           <section class="view-panel" id="view-settings">
             <div class="page-header">
               <div>
@@ -1052,7 +1004,7 @@
     <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #191A23;"><thead><tr style="background:#191A23; color:#B9FF66;"><th style="padding:5px;text-align:left;">Header</th><th style="padding:5px;text-align:left;">Standard</th><th style="padding:5px;text-align:left;">Status</th><th style="padding:5px;text-align:left;">Impact</th></tr></thead><tbody id="pdfHeadersTableBody"></tbody></table>
     <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">2. TLS &amp; Certificates</h3>
     <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #191A23;"><thead><tr style="background:#191A23; color:#B9FF66;"><th style="padding:5px;text-align:left;">Attribute</th><th style="padding:5px;text-align:left;">Value</th><th style="padding:5px;text-align:left;">Evaluation</th></tr></thead><tbody id="pdfTlsTableBody"></tbody></table>
-    <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">3. Client-Side DOM AST</h3>
+    <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">3. Client-Side DOM &amp; JavaScript Source Analysis</h3>
     <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #191A23;"><thead><tr style="background:#191A23; color:#B9FF66;"><th style="padding:5px;text-align:left;">Vector</th><th style="padding:5px;text-align:left;">Observation</th><th style="padding:5px;text-align:left;">Risk</th></tr></thead><tbody id="pdfDomTableBody"></tbody></table>
     <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">4. Security Analysis &amp; Remediation</h3>
     <div id="pdfAiBody" style="background:#F3F3F3; border:1px solid #191A23; border-radius:8px; padding:12px; font-size:10.5px;"></div>

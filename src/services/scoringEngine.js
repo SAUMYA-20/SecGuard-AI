@@ -33,7 +33,20 @@ function calculateDeterministicScore(headers = {}, dom = {}) {
   }
   if (dom.possibleExposedSecret) {
     score -= 10;
-    deductions.push({ item: 'Exposed Secret Token', penalty: 10, reason: 'Potential exposed API key/secret in HTML source' });
+    deductions.push({ item: 'Exposed Secret Token', penalty: 10, reason: 'Potential exposed API key/secret in HTML or analyzed JavaScript' });
+  }
+  const javascript = dom.javascriptAnalysis || {};
+  if (javascript.dynamicCodeExecutionCount > 0) {
+    score -= 5;
+    deductions.push({ item: 'Dynamic JavaScript Evaluation', penalty: 5, reason: 'Potential eval() or new Function() use detected in analyzed JavaScript' });
+  }
+  if (javascript.unsafeDomSinkCount > 0) {
+    score -= 5;
+    deductions.push({ item: 'JavaScript HTML Injection Sink', penalty: 5, reason: 'HTML-writing DOM sink patterns detected in analyzed JavaScript' });
+  }
+  if (javascript.insecureHttpReferenceCount > 0) {
+    score -= 5;
+    deductions.push({ item: 'Insecure JavaScript HTTP Reference', penalty: 5, reason: 'Plain HTTP URL literals detected in analyzed JavaScript' });
   }
 
   score = Math.max(0, Math.min(100, score));
@@ -205,15 +218,64 @@ function buildStructuredFindings(headers = {}, dom = {}) {
   if (dom.possibleExposedSecret) {
     findings.push({
       id: 'exposed-secret-pattern',
-      title: 'Potential Exposed Secret or API Token in HTML Source',
+      title: 'Potential Exposed Secret or API Token in Browser Source',
       category: 'Client-Side DOM',
       severity: 'high',
       penalty: 10,
-      description: 'Pattern analysis flagged a high-entropy token or API key assignment embedded directly inside public HTML/inline script markup.',
-      evidence: 'Matched key/secret/token literal pattern (>=16 chars) in fetched HTML document',
+      description: 'Pattern analysis flagged a credential-like literal in public HTML or analyzed JavaScript. This heuristic does not determine whether the value is active or sensitive.',
+      evidence: 'Credential-like assignment pattern matched; the value is intentionally not included in the report.',
       impact: 'Publicly readable credentials can be harvested by automated scrapers to abuse backend APIs.',
       remediation: 'Move credentials to server-side environment variables and rotate any exposed key immediately.',
       references: ['CWE-798', 'OWASP A07:2021'],
+      validationStatus: domStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  const javascript = dom.javascriptAnalysis || {};
+  if (javascript.dynamicCodeExecutionCount > 0) {
+    findings.push({
+      id: 'js-dynamic-evaluation',
+      title: 'Dynamic JavaScript Evaluation Pattern',
+      category: 'Client-Side JavaScript',
+      severity: 'medium',
+      penalty: 5,
+      description: 'Static source inspection found eval() or new Function() patterns. These APIs can turn unsafe input into executable code; review each use and its data flow.',
+      evidence: `${javascript.dynamicCodeExecutionCount} dynamic evaluation pattern(s) in analyzed JavaScript`,
+      impact: 'If attacker-controlled data reaches these APIs, it can enable arbitrary script execution in users’ browsers.',
+      remediation: 'Avoid eval() and new Function(); use structured parsing and safe, explicit operations instead.',
+      references: ['CWE-95', 'OWASP A03:2021'],
+      validationStatus: domStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  if (javascript.unsafeDomSinkCount > 0) {
+    findings.push({
+      id: 'js-html-injection-sink',
+      title: 'HTML-Writing DOM Sink Pattern',
+      category: 'Client-Side JavaScript',
+      severity: 'medium',
+      penalty: 5,
+      description: 'Static source inspection found innerHTML/outerHTML assignments, insertAdjacentHTML(), or document.write() calls. A sink is exploitable only if unsafe data reaches it.',
+      evidence: `${javascript.unsafeDomSinkCount} HTML-writing DOM sink pattern(s) in analyzed JavaScript`,
+      impact: 'Writing untrusted data as HTML can lead to DOM-based cross-site scripting.',
+      remediation: 'Prefer textContent and DOM construction APIs; sanitize data with a maintained HTML sanitizer when HTML is required.',
+      references: ['CWE-79', 'OWASP DOM-based XSS Prevention Cheat Sheet'],
+      validationStatus: domStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  if (javascript.insecureHttpReferenceCount > 0) {
+    findings.push({
+      id: 'js-insecure-http-reference',
+      title: 'Plain HTTP URL in Browser JavaScript',
+      category: 'Client-Side JavaScript',
+      severity: 'medium',
+      penalty: 5,
+      description: 'A string literal containing an http:// URL was found in analyzed JavaScript. Review whether it is an active endpoint or only documentation/test data.',
+      evidence: `${javascript.insecureHttpReferenceCount} plain HTTP URL reference(s) in analyzed JavaScript`,
+      impact: 'Requests to these endpoints may be exposed to interception or mixed-content blocking.',
+      remediation: 'Use HTTPS endpoints or same-origin relative URLs; remove stale HTTP references if they are not needed.',
+      references: ['CWE-319', 'OWASP A02:2021'],
       validationStatus: domStatus === 'simulated' ? 'simulated' : 'potential'
     });
   }

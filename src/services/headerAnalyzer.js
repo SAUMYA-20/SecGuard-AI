@@ -1,6 +1,7 @@
 const https = require('https');
 const http = require('http');
 const { URL } = require('url');
+const { publicLookup } = require('./publicTarget');
 
 // Deterministic seed for demo/mock domains when offline
 function hashStr(str) {
@@ -100,6 +101,8 @@ function analyzeHeadersAndTLS(targetUrl, redirectCount = 0, startedAt = Date.now
         path: parsed.pathname + (parsed.search || ''),
         method: 'GET',
         timeout: 10000,
+        agent: false,
+        lookup: publicLookup,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 SecGuard/1.0',
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',

@@ -152,11 +152,14 @@ async function executeAuditScan(url, userId = null, onProgress = null) {
   emitProgress(3);
 
   const domAnalysis = await analyzeDOMContent(headerResult.finalUrl || normalizedUrl);
-  stages[3].status = domAnalysis.isSimulated ? 'warning' : 'completed';
+  const javascriptAnalysis = domAnalysis.javascriptAnalysis || {};
+  stages[3].status = domAnalysis.isSimulated || javascriptAnalysis.status !== 'complete'
+    ? 'warning'
+    : 'completed';
   stages[3].durationMs = domAnalysis.durationMs || Math.max(1, Date.now() - t4);
   stages[3].detail = domAnalysis.isSimulated
     ? `Simulated fallback (${domAnalysis.fallbackReason || 'fetch failed'})`
-    : `${domAnalysis.inlineScriptCount} inline, ${domAnalysis.externalScriptCount} external scripts`;
+    : `${javascriptAnalysis.scriptsAnalyzed || 0} JavaScript sources inspected · ${javascriptAnalysis.status || 'unavailable'}`;
   emitProgress(3);
 
   // Stage 5: Deterministic Scoring

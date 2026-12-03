@@ -9,11 +9,15 @@ const auditRoutes = require('./routes/audit');
 const repositoryAuditRoutes = require('./routes/repositoryAudit');
 const { getRedisStatus } = require('./queue/connection');
 
-// Auto-register worker in-process so a single 'npm start' handles both API & queue execution
+// Auto-register the audit worker so a single 'npm start' handles API and queue execution.
 require('./workers/auditWorker');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
+if (process.env.TRUST_PROXY) {
+  const trustProxy = process.env.TRUST_PROXY;
+  app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true' ? 1 : trustProxy);
+}
 
 app.use((req, res, next) => {
   res.set({
