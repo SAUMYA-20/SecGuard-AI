@@ -1291,18 +1291,16 @@
 <header class="app-navbar">
   <div class="nav-left">
     <a href="#" class="brand-shield" id="navLogo">
-      <div class="shield-icon">⚡</div>
+      <div class="shield-icon">SG</div>
       <div class="brand-name">SecGuard <span>AI Core</span></div>
     </a>
 
     <!-- Top View Switcher -->
     <nav class="nav-tabs">
       <button class="nav-tab-btn active" id="tabScannerBtn" data-target="scannerView">
-        <span>⚡</span>
         <span>Security Scanner</span>
       </button>
       <button class="nav-tab-btn" id="tabDocsBtn" data-target="docsView">
-        <span>📚</span>
         <span>Documentation Hub</span>
       </button>
     </nav>
@@ -1310,7 +1308,7 @@
 
   <div class="nav-right">
     <div class="dev-pro-badge">
-      <span>🛡️ DEVELOPER PRO</span>
+      <span>DEVELOPER PRO</span>
       <span class="free-tag">Free Edition</span>
     </div>
     <div class="status-pill" id="geminiNavBadge">
@@ -1370,7 +1368,6 @@
           </div>
           <button class="scan-dispatch-btn" id="dispatchBtn">
             <span>Dispatch Audit</span>
-            <span>🚀</span>
           </button>
         </div>
 
@@ -1424,7 +1421,7 @@
           <!-- AI Intelligence Reasoning Panel -->
           <div class="ai-intelligence-panel">
             <div class="ai-panel-titlebar">
-              <span>✨ Gemini 3.6 DevSecOps Reasoning &amp; Remediation Patch Generator</span>
+              <span>Gemini 3.6 DevSecOps Reasoning &amp; Remediation Patch Generator</span>
               <span class="ai-badge" id="aiModelBadge">gemini-3.6</span>
             </div>
             <div class="ai-render-content" id="aiBody">
@@ -1486,7 +1483,6 @@
           <div class="ai-chat-card" id="aiChatSection">
             <div class="ai-chat-header">
               <div class="ai-chat-header-title">
-                <span>💬</span>
                 <span>SecGuard AI Copilot <span style="color:var(--sec-mint);font-size:11.5px;font-family:var(--font-mono);font-weight:400;">(Gemini 3.6 Interactive Chat)</span></span>
               </div>
               <div class="ai-chat-status">
@@ -1497,17 +1493,17 @@
 
             <!-- Suggested Quick Prompt Chips -->
             <div class="ai-chat-chips">
-              <div class="ai-chat-chip" onclick="sendQuickPrompt('Write a complete Express.js Helmet middleware configuration to fix all missing headers on this site')">⚡ Express Helmet Fix</div>
-              <div class="ai-chat-chip" onclick="sendQuickPrompt('How do I configure these security headers in an Nginx Docker container?')">🐳 Nginx / Docker Setup</div>
-              <div class="ai-chat-chip" onclick="sendQuickPrompt('Explain how an attacker could exploit the missing Clickjacking / X-Frame-Options on this site with a step-by-step PoC scenario')">🚨 Explain Clickjacking Exploit</div>
-              <div class="ai-chat-chip" onclick="sendQuickPrompt('Write a strict Content-Security-Policy (CSP) that allows Google Fonts, Google Analytics, and Stripe')">🛡️ Strict CSP for Stripe &amp; Fonts</div>
-              <div class="ai-chat-chip" onclick="sendQuickPrompt('Provide Kubernetes Ingress annotations for ingress-nginx to inject HSTS, CSP, and X-Frame-Options')">☸️ Kubernetes Ingress Annotations</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('Write a complete Express.js Helmet middleware configuration to fix all missing headers on this site')">Express Helmet Fix</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('How do I configure these security headers in an Nginx Docker container?')">Nginx / Docker Setup</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('Explain how an attacker could exploit the missing Clickjacking / X-Frame-Options on this site with a step-by-step PoC scenario')">Explain Clickjacking Exploit</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('Write a strict Content-Security-Policy (CSP) that allows Google Fonts, Google Analytics, and Stripe')">Strict CSP for Stripe &amp; Fonts</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('Provide Kubernetes Ingress annotations for ingress-nginx to inject HSTS, CSP, and X-Frame-Options')">Kubernetes Ingress Annotations</div>
             </div>
 
             <!-- Messages Timeline -->
             <div class="ai-chat-messages" id="chatMessagesContainer">
               <div class="chat-msg assistant">
-                <div class="chat-avatar assistant">🛡️</div>
+                <div class="chat-avatar assistant">AI</div>
                 <div class="chat-bubble" id="chatWelcomeBubble">
                   <strong>SecGuard AI Copilot ready.</strong> I have loaded the surface telemetry for this audit. Ask me anything about remediating vulnerabilities, framework-specific code patches (Express, Next.js, Django, Spring, Kubernetes, Nginx), or threat modeling!
                 </div>
@@ -1519,7 +1515,6 @@
               <input type="text" class="ai-chat-input" id="chatUserInput" placeholder="Ask SecGuard AI about fixes, attack vectors, or configurations... (Press Enter)" />
               <button class="ai-chat-send-btn" id="chatSendBtn">
                 <span>Send</span>
-                <span>➔</span>
               </button>
             </div>
           </div>
@@ -1527,7 +1522,6 @@
           <!-- Action Buttons -->
           <div class="action-buttons-bar">
             <button class="sec-action-btn pdf-export-btn" id="exportPdfBtn">
-              <span>📄</span>
               <span>Export Executive Security Audit Report (PDF)</span>
             </button>
           </div>
@@ -1543,7 +1537,7 @@
       <input type="text" class="docs-search" id="docsSearch" placeholder="Search documentation..." />
 
       <div class="docs-category">
-        <div class="docs-cat-title"><span>🚀</span> User Guide</div>
+        <div class="docs-cat-title">User Guide</div>
         <a href="#doc-how-to-use" class="docs-nav-link active">How to Use the Platform</a>
         <a href="#doc-pipeline-guide" class="docs-nav-link">Live Telemetry Pipeline</a>
         <a href="#doc-understanding-score" class="docs-nav-link">Scoring &amp; Grades</a>
@@ -1551,7 +1545,7 @@
       </div>
 
       <div class="docs-category">
-        <div class="docs-cat-title"><span>⚙️</span> Platform Workflow</div>
+        <div class="docs-cat-title">Platform Workflow</div>
         <a href="#doc-how-it-works" class="docs-nav-link">How SecGuard Works</a>
         <a href="#doc-gemini-reasoning" class="docs-nav-link">Dynamic Gemini 3.6 AI</a>
         <a href="#doc-ast-engine" class="docs-nav-link">Cheerio AST Inspection</a>
@@ -1559,7 +1553,7 @@
       </div>
 
       <div class="docs-category">
-        <div class="docs-cat-title"><span>🛡️</span> Security Encyclopedia</div>
+        <div class="docs-cat-title">Security Encyclopedia</div>
         <a href="#doc-csp-hsts" class="docs-nav-link">CSP, HSTS &amp; Headers</a>
         <a href="#doc-tls-crypto" class="docs-nav-link">TLS 1.3 &amp; Ciphers</a>
         <a href="#doc-dom-vulnerabilities" class="docs-nav-link">DOM &amp; Script Hazards</a>
@@ -1583,7 +1577,7 @@
 
         <h3>Step 2: Dispatch the Audit</h3>
         <p>
-          Click the <strong>Dispatch Audit 🚀</strong> button. SecGuard immediately initiates asynchronous multi-vector telemetry probes against the target website.
+          Click the <strong>Dispatch Audit</strong> button. SecGuard immediately initiates asynchronous multi-vector telemetry probes against the target website.
         </p>
 
         <div class="doc-callout">
@@ -1714,7 +1708,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #2d936c; padding-bottom: 10px; margin-bottom: 12px;">
       <div>
         <div style="font-family:'Space Grotesk', sans-serif; font-size:20px; font-weight:800; color:#061114; display:flex; align-items:center; gap:6px;">
-          <span style="background:#0e272e; color:#2d936c; padding:2px 6px; border-radius:4px; font-size:13px;">⚡</span>
+          <span style="background:#0e272e; color:#2d936c; padding:2px 6px; border-radius:4px; font-size:13px;">SG</span>
           <span>SecGuard <span style="color:#2d936c">AI Core</span></span>
         </div>
         <div style="font-size:10px; color:#64748b; margin-top:2px; font-family:'JetBrains Mono', monospace;">
@@ -1723,7 +1717,7 @@
       </div>
       <div style="text-align:right; flex-shrink: 0;">
         <div style="background:#e6f4ea; color:#137333; font-family:'JetBrains Mono', monospace; font-size:9.5px; font-weight:700; padding:3px 8px; border-radius:999px; display:inline-block; border:1px solid #ceead6; white-space:nowrap;">
-          🛡️ DEVELOPER PRO AUDIT
+          DEVELOPER PRO AUDIT
         </div>
         <div style="font-size:9.5px; color:#94a3b8; margin-top:3px; white-space:nowrap;" id="pdfAuditDate"></div>
       </div>
@@ -1978,7 +1972,7 @@ async function handleDispatch() {
       alert(data.error || 'Scan request failed.');
       pipeline.classList.remove('show');
       btn.disabled = false;
-      btn.innerHTML = '<span>Dispatch Audit</span> <span>🚀</span>';
+      btn.innerHTML = '<span>Dispatch Audit</span>';
       return;
     }
 
@@ -2004,7 +1998,7 @@ async function handleDispatch() {
     alert('Audit execution error: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<span>Dispatch Audit</span> <span>🚀</span>';
+    btn.innerHTML = '<span>Dispatch Audit</span>';
   }
 }
 
@@ -2229,7 +2223,7 @@ function formatMarkdown(text) {
   // 4. Apply markdown rules
   processed = processed
     .replace(/^#### (.*$)/gim, '<h4 style="color:#2d936c;margin:14px 0 6px;">$1</h4>')
-    .replace(/^### (.*$)/gim, '<h3><span>🛡️</span> $1</h3>')
+    .replace(/^### (.*$)/gim, '<h3>$1</h3>')
     .replace(/^## (.*$)/gim, '<h2>$1</h2>')
     .replace(/^# (.*$)/gim, '<h1>$1</h1>')
     .replace(/\*\*(.*?)\*\*/gim, '<strong style="color:var(--text-pure)">$1</strong>')
@@ -2322,7 +2316,7 @@ async function sendChatMessage(customMsg = null) {
   userDiv.className = 'chat-msg user';
   const escapedUserMsg = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   userDiv.innerHTML = `
-    <div class="chat-avatar user">👤</div>
+    <div class="chat-avatar user">You</div>
     <div class="chat-bubble">${escapedUserMsg}</div>
   `;
   container.appendChild(userDiv);
@@ -2331,7 +2325,7 @@ async function sendChatMessage(customMsg = null) {
   const botDiv = document.createElement('div');
   botDiv.className = 'chat-msg assistant';
   botDiv.innerHTML = `
-    <div class="chat-avatar assistant">⚡</div>
+    <div class="chat-avatar assistant">AI</div>
     <div class="chat-bubble">
       <span style="color:var(--sec-mint);font-family:var(--font-mono);font-size:11.5px;">SecGuard AI reasoning...</span> <span class="cursor-blink">&nbsp;</span>
     </div>
