@@ -61,4 +61,10 @@ npm install
 # 2. Start platform
 npm start
 ```
-Open **[http://localhost:4000](http://localhost:4000)** in your browser.
+Open **[http://localhost:4000](http://localhost:4000)** for the SecGuard landing page. Use **Run an audit** to open the audit console, or visit **[http://localhost:4000/dashboard.html](http://localhost:4000/dashboard.html)** directly.
+
+### Public GitHub repository scans
+
+The Repository Audit screen accepts a public GitHub repository root URL, shallow-clones it to a temporary server directory, runs read-only checks, and removes the temporary checkout afterward. It does not execute project scripts or send source to a scanning service. Git must be installed on the server. No scan token or `REPOSITORY_SCAN_ROOT` is required.
+
+Anonymous scans are limited to 3 requests per IP every 15 minutes, with at most 2 scans running at once per server process. Branch links, subdirectory links, and private repositories are not supported. The scan reports a small set of heuristic source patterns and dependency counts; it does not perform CVE database matching. For a multi-instance public deployment, configure shared rate-limit storage and network-level resource limits.

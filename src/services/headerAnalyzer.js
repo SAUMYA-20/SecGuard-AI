@@ -12,26 +12,55 @@ function hashStr(str) {
   return (h >>> 0);
 }
 
-function getSimulatedHeaderTelemetry(targetUrl) {
+function truncateHeader(val, maxLen = 512) {
+  if (!val) return null;
+  const str = String(val);
+  return str.length > maxLen ? str.slice(0, maxLen) + '…' : str;
+}
+
+function getSimulatedHeaderTelemetry(targetUrl, fallbackReason = 'Network unreachable or probe timeout', durationMs = 0) {
   const seed = hashStr(targetUrl.toLowerCase().trim());
   const bit = (n) => ((seed >> n) & 1) === 1;
+  const csp = !bit(1);
+  const hsts = !bit(3);
+  const xFrame = !bit(5);
+  const xContentTypeOptions = !bit(7);
+  const referrerPolicy = !bit(9);
+  const permissionsPolicy = !bit(11);
+
   return {
     statusCode: 200,
-    csp: !bit(1),
-    hsts: !bit(3),
-    xFrame: !bit(5),
-    xContentTypeOptions: !bit(7),
-    referrerPolicy: !bit(9),
-    permissionsPolicy: !bit(11),
+    finalUrl: targetUrl,
+    redirectCount: 0,
+    responseTimeMs: durationMs,
+    csp,
+    hsts,
+    xFrame,
+    xContentTypeOptions,
+    referrerPolicy,
+    permissionsPolicy,
+    headerValues: {
+      csp: csp ? "default-src 'self'; object-src 'none'; frame-ancestors 'self' (simulated)" : null,
+      hsts: hsts ? 'max-age=31536000; includeSubDomains (simulated)' : null,
+      xFrame: xFrame ? 'SAMEORIGIN (simulated)' : null,
+      xContentTypeOptions: xContentTypeOptions ? 'nosniff (simulated)' : null,
+      referrerPolicy: referrerPolicy ? 'strict-origin-when-cross-origin (simulated)' : null,
+      permissionsPolicy: permissionsPolicy ? 'geolocation=(), microphone=() (simulated)' : null
+    },
     isSimulated: true,
+    telemetrySource: 'simulated-fallback',
+    fallbackReason,
     tls: {
       protocol: 'TLSv1.3',
       cipher: 'TLS_AES_256_GCM_SHA384',
+      authorized: true,
+      validFrom: new Date(Date.now() - 30 * 86400000).toISOString(),
       validTo: new Date(Date.now() + 180 * 86400000).toISOString(),
-      issuer: "Let's Encrypt Authority X3"
+      issuer: "Let's Encrypt Authority X3 (Simulated)",
+      subject: null
     },
     rawHeaders: {
-      server: 'cloudflare',
+      server: 'simulated-edge',
       'content-type': 'text/html; charset=UTF-8'
     }
   };
@@ -41,10 +70,10 @@ function getSimulatedHeaderTelemetry(targetUrl) {
  * Inspects HTTP security headers and the TLS handshake/certificate
  * for the target host, with automatic redirect handling and browser headers.
  */
-function analyzeHeadersAndTLS(targetUrl, redirectCount = 0) {
+function analyzeHeadersAndTLS(targetUrl, redirectCount = 0, startedAt = Date.now()) {
   return new Promise((resolve) => {
     if (redirectCount > 5) {
-      return resolve(getSimulatedHeaderTelemetry(targetUrl));
+      return resolve(getSimulatedHeaderTelemetry(targetUrl, 'Exceeded maximum redirect hops (5)', Date.now() - startedAt));
     }
 
     let normalized = targetUrl.trim();
@@ -84,7 +113,7 @@ function analyzeHeadersAndTLS(targetUrl, redirectCount = 0) {
           try {
             const nextUrl = new URL(res.headers.location, normalized).href;
             res.resume(); // discard incoming data
-            return resolve(analyzeHeadersAndTLS(nextUrl, redirectCount + 1));
+            return resolve(analyzeHeadersAndTLS(nextUrl, redirectCount + 1, startedAt));
           } catch (e) {
             // continue with current response if location parsing fails
           }
@@ -92,28 +121,49 @@ function analyzeHeadersAndTLS(targetUrl, redirectCount = 0) {
 
         const cert = (isHttps && res.socket && res.socket.getPeerCertificate) ? res.socket.getPeerCertificate() : {};
         const h = res.headers || {};
+        const durationMs = Math.max(1, Date.now() - startedAt);
 
         // Discard body data to free socket immediately
         res.resume();
 
         resolve({
           statusCode: res.statusCode,
+          finalUrl: normalized,
+          redirectCount,
+          responseTimeMs: durationMs,
           csp: Boolean(h['content-security-policy']),
           hsts: Boolean(h['strict-transport-security']),
           xFrame: Boolean(h['x-frame-options']),
           xContentTypeOptions: Boolean(h['x-content-type-options']),
           referrerPolicy: Boolean(h['referrer-policy']),
           permissionsPolicy: Boolean(h['permissions-policy']),
+          headerValues: {
+            csp: truncateHeader(h['content-security-policy']),
+            hsts: truncateHeader(h['strict-transport-security']),
+            xFrame: truncateHeader(h['x-frame-options']),
+            xContentTypeOptions: truncateHeader(h['x-content-type-options']),
+            referrerPolicy: truncateHeader(h['referrer-policy']),
+            permissionsPolicy: truncateHeader(h['permissions-policy'])
+          },
           isSimulated: false,
+          telemetrySource: 'live',
+          fallbackReason: null,
           tls: isHttps ? {
             protocol: res.socket && res.socket.getProtocol ? res.socket.getProtocol() : 'TLSv1.3',
             cipher: res.socket && res.socket.getCipher ? res.socket.getCipher().name || 'TLS_AES_256_GCM_SHA384' : 'TLS_AES_256_GCM_SHA384',
+            authorized: res.socket && typeof res.socket.authorized === 'boolean' ? res.socket.authorized : true,
+            authorizationError: res.socket && res.socket.authorizationError ? String(res.socket.authorizationError) : null,
+            validFrom: cert && cert.valid_from ? cert.valid_from : null,
             validTo: cert && cert.valid_to ? cert.valid_to : null,
-            issuer: cert && cert.issuer ? (cert.issuer.O || cert.issuer.CN || 'Trusted CA') : 'Trusted CA'
+            issuer: cert && cert.issuer ? (cert.issuer.O || cert.issuer.CN || 'Trusted CA') : 'Trusted CA',
+            subject: cert && cert.subject ? (cert.subject.CN || parsed.hostname) : parsed.hostname,
+            fingerprint256: cert && cert.fingerprint256 ? cert.fingerprint256 : null
           } : null,
           rawHeaders: {
             server: h['server'] || 'hidden',
-            'content-type': h['content-type'] || 'text/html'
+            'content-type': h['content-type'] || 'text/html',
+            'x-powered-by': h['x-powered-by'] || null,
+            'cache-control': truncateHeader(h['cache-control'], 160)
           }
         });
       }
@@ -121,13 +171,15 @@ function analyzeHeadersAndTLS(targetUrl, redirectCount = 0) {
 
     req.on('timeout', () => {
       req.destroy();
+      const durationMs = Math.max(1, Date.now() - startedAt);
       console.warn(`[headerAnalyzer] Probe timed out for ${targetUrl}, providing simulated fallback.`);
-      resolve(getSimulatedHeaderTelemetry(targetUrl));
+      resolve(getSimulatedHeaderTelemetry(targetUrl, 'TLS/HTTP probe timed out after 10s', durationMs));
     });
 
     req.on('error', (err) => {
+      const durationMs = Math.max(1, Date.now() - startedAt);
       console.warn(`[headerAnalyzer] Network/DNS issue (${err.message}) for ${targetUrl}, providing simulated fallback.`);
-      resolve(getSimulatedHeaderTelemetry(targetUrl));
+      resolve(getSimulatedHeaderTelemetry(targetUrl, err.message || 'Network/DNS error', durationMs));
     });
 
     req.end();

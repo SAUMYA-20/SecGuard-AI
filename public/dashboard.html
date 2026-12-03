@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Console — SecGuard AI</title>
+  <link rel="icon" type="image/png" href="/secguard-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <a href="/" class="brand-link">
+          <div class="brand-icon-wrap" data-icon="shield-check" data-size="18"></div>
+          <div class="brand-text-wrap">
+            <span class="brand-name">SecGuard AI</span>
+            <span class="brand-sub">DevSecOps Platform</span>
+          </div>
+        </a>
+        <button type="button" class="icon-btn sidebar-collapse-btn" id="sidebarCollapseBtn" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <span data-icon="panel-left-close" data-size="16"></span>
+        </button>
+      </div>
+
+      <button type="button" class="icon-btn icon-btn-bordered sidebar-expand-mini" id="sidebarExpandBtn" title="Expand sidebar" aria-label="Expand sidebar">
+        <span data-icon="panel-left-open" data-size="16"></span>
+      </button>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-label">Workspace</div>
+          <button type="button" class="nav-item active" data-route="overview" data-section="Workspace" data-title="Overview" data-tooltip="Overview">
+            <span class="nav-icon" data-icon="layout-dashboard" data-size="16"></span>
+            <span class="nav-label">Overview</span>
+          </button>
+          <button type="button" class="nav-item" data-route="website-audit" data-section="Workspace" data-title="Website Audit" data-tooltip="Website Audit">
+            <span class="nav-icon" data-icon="globe" data-size="16"></span>
+            <span class="nav-label">Website Audit</span>
+          </button>
+          <button type="button" class="nav-item" data-route="repository-audit" data-section="Workspace" data-title="Repository Audit" data-tooltip="Repository Audit">
+            <span class="nav-icon" data-icon="git-branch" data-size="16"></span>
+            <span class="nav-label">Repository Audit</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-label">Security Intelligence</div>
+          <button type="button" class="nav-item" data-route="vulnerabilities" data-section="Security Intelligence" data-title="Vulnerabilities" data-tooltip="Vulnerabilities">
+            <span class="nav-icon" data-icon="bug" data-size="16"></span>
+            <span class="nav-label">Vulnerabilities</span>
+            <span class="nav-badge" id="navVulnBadge">0</span>
+          </button>
+          <button type="button" class="nav-item" data-route="copilot" data-section="Security Intelligence" data-title="AI Security Copilot" data-tooltip="AI Security Copilot">
+            <span class="nav-icon" data-icon="sparkles" data-size="16"></span>
+            <span class="nav-label">AI Security Copilot</span>
+          </button>
+          <button type="button" class="nav-item" data-route="monitoring" data-section="Security Intelligence" data-title="Continuous Monitoring" data-tooltip="Continuous Monitoring (Upcoming)">
+            <span class="nav-icon" data-icon="activity" data-size="16"></span>
+            <span class="nav-label">Continuous Monitoring</span>
+            <span class="nav-badge upcoming">Upcoming</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-label">Administration</div>
+          <button type="button" class="nav-item" data-route="history" data-section="Administration" data-title="Audit History" data-tooltip="Audit History">
+            <span class="nav-icon" data-icon="history" data-size="16"></span>
+            <span class="nav-label">Audit History</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-section="Administration" data-title="Reports" data-tooltip="Reports">
+            <span class="nav-icon" data-icon="file-text" data-size="16"></span>
+            <span class="nav-label">Reports</span>
+          </button>
+          <button type="button" class="nav-item" data-route="settings" data-section="Administration" data-title="Settings" data-tooltip="Settings">
+            <span class="nav-icon" data-icon="settings" data-size="16"></span>
+            <span class="nav-label">Settings</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="profile-card">
+          <div class="avatar">DP</div>
+          <div class="profile-meta">
+            <div class="profile-name" id="sidebarUserEmail">developer@secguard.ai</div>
+            <div class="profile-tier" id="sidebarUserTier">Developer Pro · Unlimited</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN COLUMN ==================== -->
+    <div class="main-column">
+      <!-- Top Navigation -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation">
+            <span data-icon="menu" data-size="18"></span>
+          </button>
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <span>SecGuard AI</span>
+            <span data-icon="chevron-right" data-size="14"></span>
+            <span id="crumbSection">Workspace</span>
+            <span data-icon="chevron-right" data-size="14"></span>
+            <span class="crumb-current" id="crumbPage">Overview</span>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="cmd-trigger" id="cmdPaletteBtn" title="Search or run command (Ctrl+K)">
+            <span data-icon="search" data-size="14"></span>
+            <span class="cmd-text">Search or jump…</span>
+            <span class="kbd">Ctrl+K</span>
+          </button>
+
+          <!-- System Health Popover -->
+          <div class="popover-anchor">
+            <button type="button" class="health-pill" id="healthBtn" title="System health status">
+              <span class="status-dot" id="healthOverallDot"></span>
+              <span id="healthOverallText">Checking…</span>
+            </button>
+            <div class="popover-menu" id="healthPopover">
+              <div class="popover-title">
+                <span>Platform Telemetry Health</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="refreshHealthBtn">Refresh</button>
+              </div>
+              <div class="config-list" id="healthDetailsList"></div>
+            </div>
+          </div>
+
+          <!-- Notifications Popover -->
+          <div class="popover-anchor">
+            <button type="button" class="icon-btn notif-badge-wrap" id="notifBtn" title="Notifications" aria-label="Notifications">
+              <span data-icon="bell" data-size="16"></span>
+              <span class="notif-count" id="notifDot"></span>
+            </button>
+            <div class="popover-menu" id="notifPopover">
+              <div class="popover-title">
+                <span>Activity Feed</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="clearNotifBtn">Clear</button>
+              </div>
+              <div class="config-list" id="notifList"></div>
+            </div>
+          </div>
+
+          <!-- Theme Switcher -->
+          <button type="button" class="icon-btn" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <span id="themeIconWrap" data-icon="moon" data-size="16"></span>
+          </button>
+
+          <!-- Collapsible Copilot Drawer Toggle -->
+          <button type="button" class="icon-btn" id="drawerToggleBtn" title="Toggle AI Copilot side panel" aria-label="Toggle Copilot panel">
+            <span data-icon="panel-right" data-size="16"></span>
+          </button>
+
+          <!-- User Profile -->
+          <div class="popover-anchor">
+            <button type="button" class="user-pill" id="userBtn">
+              <span class="user-pill-avatar">DP</span>
+              <span class="user-pill-label" id="topUserTier">Developer Pro</span>
+            </button>
+            <div class="popover-menu" id="userPopover">
+              <div class="popover-title">Session Identity</div>
+              <div class="config-list" id="userPopoverDetails"></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="workspace-body">
+        <main class="content-area">
+          <!-- ==================== 1. OVERVIEW DASHBOARD ==================== -->
+          <section class="view-panel active" id="view-overview">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Security Posture Overview</h1>
+                <p class="page-subtitle">Real-time executive telemetry across audited web surfaces, deterministic deductions, and remediation readiness.</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-secondary" id="overviewRefreshBtn">
+                  <span data-icon="refresh" data-size="14"></span> Sync Telemetry
+                </button>
+                <button type="button" class="btn btn-primary" data-goto="website-audit">
+                  <span data-icon="play" data-size="14"></span> New Website Audit
+                </button>
+              </div>
+            </div>
+
+            <!-- 6 Compact Executive KPI Cards -->
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-top">
+                  <span class="kpi-label">Posture Score</span>
+                  <div class="kpi-icon indigo" data-icon="shield-check" data-size="15"></div>
+                </div>
+                <div class="kpi-value-row">
+                  <span class="kpi-value" id="kpiScore">--</span>
+                  <span class="badge badge-neutral" id="kpiScoreDelta">No scans</span>
+                </div>
+                <div class="kpi-meta" id="kpiScoreMeta">Run an audit to measure posture</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-top">
+                  <span class="kpi-label">Detected Findings</span>
+                  <div class="kpi-icon amber" data-icon="bug" data-size="15"></div>
+                </div>
+                <div class="kpi-value-row">
+                  <span class="kpi-value" id="kpiTotalFindings">0</span>
+                  <span class="badge badge-neutral" id="kpiFindingsMetaBadge">Active</span>
+                </div>
+                <div class="kpi-meta" id="kpiTotalFindingsMeta">Across audited targets</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-top">
+                  <span class="kpi-label">Critical &amp; High Risk</span>
+                  <div class="kpi-icon rose" data-icon="shield-alert" data-size="15"></div>
+                </div>
+                <div class="kpi-value-row">
+                  <span class="kpi-value" id="kpiCritHigh">0</span>
+                  <span class="badge badge-neutral" id="kpiCritHighBadge">Priority</span>
+                </div>
+                <div class="kpi-meta">Requires immediate remediation</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-top">
+                  <span class="kpi-label">Completed Audits</span>
+                  <div class="kpi-icon emerald" data-icon="check-circle" data-size="15"></div>
+                </div>
+                <div class="kpi-value-row">
+                  <span class="kpi-value" id="kpiCompletedAudits">0</span>
+                  <span class="badge badge-neutral" id="kpiPersistenceBadge">--</span>
+                </div>
+                <div class="kpi-meta" id="kpiCompletedMeta">Persisted &amp; session audits</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-top">
+                  <span class="kpi-label">Scan Coverage</span>
+                  <div class="kpi-icon sky" data-icon="radar" data-size="15"></div>
+                </div>
+                <div class="kpi-value-row">
+                  <span class="kpi-value" id="kpiCoverage">--</span>
+                  <span class="badge badge-info">4 Vectors</span>
+                </div>
+                <div class="kpi-meta">Headers · TLS · DOM AST · AI</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-top">
+                  <span class="kpi-label">Monitored Surfaces</span>
+                  <div class="kpi-icon teal" data-icon="globe" data-size="15"></div>
+                </div>
+                <div class="kpi-value-row">
+                  <span class="kpi-value" id="kpiTargetsCount">0</span>
+                  <span class="badge badge-secondary">Unique</span>
+                </div>
+                <div class="kpi-meta" id="kpiTargetsMeta">No targets scanned yet</div>
+              </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="dashboard-grid-2-1">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="activity" data-size="15"></span> Security Posture Trend</div>
+                  <span class="badge badge-neutral" id="trendChartRange">Recent snapshots</span>
+                </div>
+                <div class="card-body">
+                  <div class="chart-wrap">
+                    <canvas id="overviewTrendChart"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="shield-alert" data-size="15"></span> Severity Distribution</div>
+                  <span class="badge badge-neutral" id="severityTotalPill">0 findings</span>
+                </div>
+                <div class="card-body">
+                  <div class="chart-wrap">
+                    <canvas id="overviewSeverityChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts & Activity Row 2 -->
+            <div class="dashboard-grid-3">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="server" data-size="15"></span> Security Category Comparison</div>
+                </div>
+                <div class="card-body">
+                  <div class="chart-wrap-sm">
+                    <canvas id="overviewCategoryChart"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="lock" data-size="15"></span> Configuration Breakdown</div>
+                </div>
+                <div class="card-body">
+                  <div class="config-list" id="overviewConfigList">
+                    <div class="empty-state">
+                      <div class="empty-desc">Run a website audit to inspect header, TLS, and DOM controls.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="history" data-size="15"></span> Recent Audit Activity</div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-goto="history">View all</button>
+                </div>
+                <div class="card-body">
+                  <div class="config-list" id="overviewRecentList"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Latest Findings & Monitored Websites -->
+            <div class="dashboard-grid-2-1">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="alert-triangle" data-size="15"></span> Latest Findings Requiring Attention</div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-goto="vulnerabilities">Explorer</button>
+                </div>
+                <div class="card-body">
+                  <div class="config-list" id="overviewAttentionList"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><span data-icon="globe" data-size="15"></span> Recently Audited Websites</div>
+                </div>
+                <div class="card-body">
+                  <div class="config-list" id="overviewWebsitesList"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 2. WEBSITE AUDIT ==================== -->
+          <section class="view-panel" id="view-website-audit">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Website Surface Audit</h1>
+                <p class="page-subtitle">Dispatch a multi-vector probe across TLS cryptography, HTTP security headers, Cheerio DOM AST, and AI remediation.</p>
+              </div>
+              <div class="page-actions">
+                <span class="badge badge-neutral" id="scanStatusBadge">
+                  <span class="status-dot"></span> Ready
+                </span>
+              </div>
+            </div>
+
+            <!-- Compact Command Center -->
+            <div class="command-card">
+              <div class="command-top">
+                <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;">
+                  <span data-icon="terminal" data-size="15"></span>
+                  <span>Audit Command Center</span>
+                </div>
+                <span class="mono" style="font-size:11.5px;color:var(--text-secondary);">POST /api/audit · Deterministic 100-pt Rubric</span>
+              </div>
+
+              <div class="command-form-row">
+                <div class="url-input-group" id="targetInputWrap">
+                  <span data-icon="globe" data-size="16" style="color:var(--text-secondary);"></span>
+                  <input type="text" id="targetInput" placeholder="Enter target domain or URL (e.g. https://github.com)" value="https://github.com" autocomplete="off">
+                </div>
+                <button type="button" class="btn btn-primary" id="dispatchBtn">
+                  <span data-icon="play" data-size="14"></span>
+                  <span id="dispatchBtnLabel">Dispatch Audit</span>
+                </button>
+              </div>
+
+              <div class="validation-feedback" id="targetValidationMsg">
+                <span data-icon="info" data-size="13"></span>
+                <span>Public HTTPS or HTTP origins supported. Protocol defaults to HTTPS when omitted.</span>
+              </div>
+
+              <div class="command-options-row">
+                <div class="presets-group" id="presetsGroup">
+                  <span style="font-size:12px;color:var(--text-secondary);margin-right:4px;">Targets:</span>
+                  <button type="button" class="chip-btn preset-chip" data-url="https://github.com">github.com</button>
+                  <button type="button" class="chip-btn preset-chip" data-url="https://google.com">google.com</button>
+                  <button type="button" class="chip-btn preset-chip" data-url="https://cloudflare.com">cloudflare.com</button>
+                  <span id="recentTargetsWrap" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
+                </div>
+
+                <div class="scan-config-group">
+                  <label for="scanModeSelect" style="font-size:12px;color:var(--text-secondary);">Execution:</label>
+                  <select id="scanModeSelect" class="select-sm">
+                    <option value="async">Async Queue + Poll</option>
+                    <option value="sync">Direct Sync Mode</option>
+                  </select>
+                  <span class="badge badge-neutral" title="Active probes executed by backend">Headers · TLS · DOM · AI</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6-Stage Execution Pipeline -->
+            <div class="pipeline-card" id="pipelineCard">
+              <div class="pipeline-header">
+                <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;">
+                  <span data-icon="cpu" data-size="15"></span>
+                  <span>Execution Pipeline</span>
+                  <span class="mono" style="font-size:12px;color:var(--text-secondary);" id="pipelineTargetLabel"></span>
+                </div>
+                <span class="badge badge-neutral" id="pipelineStateBadge">Running</span>
+              </div>
+              <div class="pipeline-stages" id="pipelineStagesGrid"></div>
+            </div>
+
+            <!-- Security Audit Results Report -->
+            <div class="results-shell" id="auditResultsShell">
+              <div class="report-hero">
+                <div class="report-score-block">
+                  <div class="radial-score">
+                    <svg viewBox="0 0 96 96">
+                      <circle class="radial-track" cx="48" cy="48" r="40"></circle>
+                      <circle class="radial-progress" id="radialProgressCircle" cx="48" cy="48" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle>
+                    </svg>
+                    <div class="radial-center">
+                      <span class="radial-number" id="reportScoreVal">--</span>
+                      <span class="radial-sub">/ 100</span>
+                    </div>
+                  </div>
+                  <div class="report-meta-block">
+                    <div class="report-domain-row">
+                      <span class="report-domain" id="reportDomain">--</span>
+                      <span class="badge badge-primary" id="reportGradeBadge">Grade --</span>
+                      <span class="badge badge-success" id="reportStatusBadge">Complete</span>
+                    </div>
+                    <div class="report-facts">
+                      <span><span data-icon="clock" data-size="13"></span> <span id="reportTimestamp">--</span></span>
+                      <span><span data-icon="radar" data-size="13"></span> <span id="reportCoverage">6 Headers · TLS · DOM AST · Scoring · AI</span></span>
+                    </div>
+                    <div class="evidence-pills" id="reportEvidencePills"></div>
+                  </div>
+                </div>
+
+                <div class="report-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="askCopilotFromReportBtn">
+                    <span data-icon="sparkles" data-size="14"></span> Ask Copilot
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="exportJsonFromReportBtn">
+                    <span data-icon="code" data-size="14"></span> Export JSON
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm" id="exportPdfBtn">
+                    <span data-icon="download" data-size="14"></span> Export PDF Report
+                  </button>
+                </div>
+              </div>
+
+              <!-- 7 Report Tabs -->
+              <div class="tabs-bar" id="reportTabsBar">
+                <button type="button" class="tab-btn active" data-report-tab="tab-overview">Overview</button>
+                <button type="button" class="tab-btn" data-report-tab="tab-http">HTTP Security</button>
+                <button type="button" class="tab-btn" data-report-tab="tab-tls">TLS and Certificates</button>
+                <button type="button" class="tab-btn" data-report-tab="tab-client">Client-Side Analysis</button>
+                <button type="button" class="tab-btn" data-report-tab="tab-vulns">Vulnerabilities <span class="badge badge-neutral" id="tabVulnCount">0</span></button>
+                <button type="button" class="tab-btn" data-report-tab="tab-ai">AI Remediation</button>
+                <button type="button" class="tab-btn" data-report-tab="tab-evidence">Technical Evidence</button>
+              </div>
+
+              <div class="tab-pane active" id="tab-overview">
+                <div class="dashboard-grid-2-1">
+                  <div class="card">
+                    <div class="card-header">
+                      <div class="card-title">Deterministic Score Deductions</div>
+                      <span class="badge badge-neutral" id="deductionCountBadge">0 deductions</span>
+                    </div>
+                    <div class="card-body" id="overviewDeductionsBody"></div>
+                  </div>
+                  <div class="card">
+                    <div class="card-header">
+                      <div class="card-title">Historical Score Drift</div>
+                      <span class="mono" style="font-size:11.5px;color:var(--text-secondary);" id="driftTargetLabel"></span>
+                    </div>
+                    <div class="card-body">
+                      <div class="chart-wrap-sm">
+                        <canvas id="reportDriftChart"></canvas>
+                      </div>
+                      <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;" id="driftSummaryText">Waiting for historical snapshots.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-pane" id="tab-http">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title">HTTP Security Header Inspection</div>
+                    <span id="httpSourceBadge"></span>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Header</th>
+                          <th>Standard</th>
+                          <th>Status</th>
+                          <th>Observed Value</th>
+                          <th>Validation</th>
+                          <th>Security Impact</th>
+                        </tr>
+                      </thead>
+                      <tbody id="httpHeadersTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-pane" id="tab-tls">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title">TLS Handshake &amp; X.509 Certificate Telemetry</div>
+                    <span id="tlsSourceBadge"></span>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Attribute</th>
+                          <th>Observed Telemetry</th>
+                          <th>Evaluation</th>
+                          <th>Validation</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tlsTelemetryTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-pane" id="tab-client">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title">Client-Side DOM AST &amp; Script Analysis</div>
+                    <span id="domSourceBadge"></span>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Vector</th>
+                          <th>Observed Telemetry</th>
+                          <th>Risk Level</th>
+                          <th>Validation</th>
+                        </tr>
+                      </thead>
+                      <tbody id="domTelemetryTableBody"></tbody>
+                    </table>
+                  </div>
+                  <div class="card-body" id="domSampleDetails" style="border-top:1px solid var(--border);"></div>
+                </div>
+              </div>
+
+              <div class="tab-pane" id="tab-vulns">
+                <div class="findings-grid" id="reportFindingsGrid"></div>
+              </div>
+
+              <div class="tab-pane" id="tab-ai">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title"><span data-icon="sparkles" data-size="15"></span> Automated Threat Analysis &amp; Remediation Patches</div>
+                    <div style="display:flex;gap:8px;align-items:center;" id="aiSourceHeaderBadges"></div>
+                  </div>
+                  <div class="card-body md-content" id="reportAiInsightsBody"></div>
+                </div>
+              </div>
+
+              <div class="tab-pane" id="tab-evidence">
+                <div class="dashboard-grid-2-1">
+                  <div class="card">
+                    <div class="card-header">
+                      <div class="card-title">Raw Telemetry Payload</div>
+                      <button type="button" class="btn btn-secondary btn-sm" id="copyRawEvidenceBtn">
+                        <span data-icon="copy" data-size="13"></span> Copy JSON
+                      </button>
+                    </div>
+                    <div class="card-body">
+                      <div class="code-block-wrap" style="margin:0;">
+                        <pre style="max-height:420px;overflow:auto;"><code id="rawTelemetryJson">{}</code></pre>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card">
+                    <div class="card-header">
+                      <div class="card-title">Stage Execution Timings &amp; HTTP Metadata</div>
+                    </div>
+                    <div class="card-body" id="evidenceMetaBody"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Prompt when no audit has been loaded yet -->
+            <div class="card" id="noAuditPlaceholder">
+              <div class="empty-state">
+                <div class="empty-icon" data-icon="shield" data-size="20"></div>
+                <div class="empty-title">No active audit loaded</div>
+                <div class="empty-desc">Enter a domain above or click a preset target to execute the 6-stage telemetry pipeline and inspect live findings.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 3. GITHUB REPOSITORY AUDIT ==================== -->
+          <section class="view-panel" id="view-repository-audit">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Repository Security Audit</h1>
+                <p class="page-subtitle">Run read-only source checks against a public GitHub repository.</p>
+              </div>
+              <span class="badge badge-accent">Public GitHub repo</span>
+            </div>
+
+            <div class="repo-scan-notice">
+              <span data-icon="info" data-size="17"></span>
+              <p>The public repository is shallow-cloned to a temporary server directory and deleted after scanning. Project scripts are not run, and source is not sent to a scanning service. Anonymous scans are limited to 3 per 15 minutes per IP.</p>
+            </div>
+
+            <form class="card repo-scan-form" id="repositoryScanForm">
+              <div class="repo-scan-fields">
+                <label class="repo-scan-field" for="repositoryUrlInput">
+                  <span>GitHub repository URL</span>
+                  <input class="input-sm" id="repositoryUrlInput" name="repositoryUrl" type="url" required maxlength="2048" placeholder="https://github.com/owner/repository">
+                  <small>Public repository root URLs only; branch and subdirectory URLs are not supported.</small>
+                </label>
+              </div>
+              <div class="repo-scan-actions">
+                <span>Anonymous scans: 3 per 15 minutes per IP; at most 2 run at once.</span>
+                <button class="btn btn-lime" id="repositoryScanButton" type="submit">
+                  <span data-icon="search" data-size="14"></span> Scan repository
+                </button>
+              </div>
+              <div class="repo-scan-status" id="repositoryScanStatus" role="status" aria-live="polite"></div>
+            </form>
+
+            <section class="repo-scan-results" id="repositoryScanResults" aria-live="polite">
+              <div class="page-header">
+                <div>
+                  <h2 class="page-title" id="repositoryScanTitle">Repository findings</h2>
+                  <p class="page-subtitle" id="repositoryScanSummary"></p>
+                </div>
+              </div>
+
+              <div class="repo-scan-metrics">
+                <article class="card repo-scan-metric"><span>Files scanned</span><strong id="repositoryFilesScanned">0</strong></article>
+                <article class="card repo-scan-metric"><span>Declared dependencies</span><strong id="repositoryDependencyCount">0</strong></article>
+                <article class="card repo-scan-metric"><span>Potential findings</span><strong id="repositoryFindingCount">0</strong></article>
+              </div>
+
+              <div class="card repo-findings-card">
+                <div class="card-header">
+                  <div class="card-title">Review findings</div>
+                  <span class="badge badge-neutral" id="repositoryScanTimestamp"></span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>Severity</th><th>Finding</th><th>Location</th><th>Suggested action</th></tr></thead>
+                    <tbody id="repositoryFindingsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <p class="repo-scan-footnote" id="repositoryScanFootnote"></p>
+            </section>
+          </section>
+
+          <!-- ==================== 4. VULNERABILITIES EXPLORER ==================== -->
+          <section class="view-panel" id="view-vulnerabilities">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Vulnerabilities &amp; Findings</h1>
+                <p class="page-subtitle">Aggregated findings from the active audit and persisted scan history with CWE/CVE references and validation provenance.</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="vulnAskCopilotBtn">
+                  <span data-icon="sparkles" data-size="14"></span> Remediate in Copilot
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-bar">
+              <input type="text" id="vulnSearchInput" class="input-sm" placeholder="Filter by title, CWE, or target…" style="min-width:240px;">
+              <select id="vulnSeverityFilter" class="select-sm">
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <select id="vulnValidationFilter" class="select-sm">
+                <option value="all">All Validation States</option>
+                <option value="verified">Verified Finding</option>
+                <option value="potential">Potential Weakness</option>
+                <option value="simulated">Simulated Telemetry</option>
+                <option value="failed">Failed Check</option>
+              </select>
+              <span class="badge badge-neutral" id="vulnResultCount">0 shown</span>
+            </div>
+
+            <div class="findings-grid" id="vulnExplorerGrid"></div>
+          </section>
+
+          <!-- ==================== 5. AI SECURITY COPILOT ==================== -->
+          <section class="view-panel" id="view-copilot">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">AI Security Copilot</h1>
+                <p class="page-subtitle">Interactive DevSecOps workspace grounded in your live scan telemetry, headers, and DOM AST findings.</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="newConversationBtn">
+                  <span data-icon="plus" data-size="14"></span> New Consultation
+                </button>
+              </div>
+            </div>
+
+            <div class="copilot-workspace">
+              <aside class="copilot-sidebar">
+                <div class="card-header">
+                  <div class="card-title">Active Audit Context</div>
+                </div>
+                <div style="padding:12px 14px;border-bottom:1px solid var(--border);" id="copilotContextCard"></div>
+
+                <div class="card-header">
+                  <div class="card-title">Conversations</div>
+                </div>
+                <div style="padding:10px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:4px;" id="copilotHistoryList"></div>
+              </aside>
+
+              <div class="copilot-main">
+                <div class="card-header">
+                  <div class="card-title">
+                    <span data-icon="sparkles" data-size="15" style="color:var(--text);"></span>
+                    <span id="copilotSessionTitle">Security Consultation</span>
+                  </div>
+                  <span class="badge badge-neutral" id="copilotModeBadge">Ready</span>
+                </div>
+
+                <div class="copilot-messages" id="copilotMessages"></div>
+
+                <div class="copilot-input-area">
+                  <div class="copilot-prompts">
+                    <button type="button" class="chip-btn copilot-suggest" data-prompt="Write Express Helmet middleware for the missing security headers">Express Helmet fix</button>
+                    <button type="button" class="chip-btn copilot-suggest" data-prompt="How do I configure these security headers in Nginx?">Nginx config</button>
+                    <button type="button" class="chip-btn copilot-suggest" data-prompt="Write a strict Content-Security-Policy that allows Google Fonts and Stripe">Strict CSP</button>
+                    <button type="button" class="chip-btn copilot-suggest" data-prompt="Provide Kubernetes Ingress annotations for these headers">K8s Ingress</button>
+                    <button type="button" class="chip-btn copilot-suggest" data-prompt="Explain the clickjacking attack vector and how X-Frame-Options stops it">Clickjacking threat</button>
+                  </div>
+                  <div class="copilot-input-row">
+                    <input type="text" id="copilotInput" placeholder="Ask for server patches, CSP policies, or exploit mechanics…">
+                    <button type="button" class="btn btn-primary" id="copilotSendBtn">
+                      <span data-icon="send" data-size="14"></span> Send
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 6. CONTINUOUS MONITORING (UPCOMING) ==================== -->
+          <section class="view-panel" id="view-monitoring">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Continuous Monitoring</h1>
+                <p class="page-subtitle">Automated scheduled surface rescans, score drift alerts, and certificate expiration watches.</p>
+              </div>
+              <span class="badge badge-accent">Upcoming Automation</span>
+            </div>
+
+            <div class="upcoming-banner">
+              <span data-icon="info" data-size="18" style="color:var(--text);flex-shrink:0;margin-top:2px;"></span>
+              <div>
+                <strong style="font-size:13.5px;">Automated Cron Scheduling &amp; Webhook Alerting Not Yet Enabled</strong>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:2px;">
+                  Repeatable BullMQ background schedules, Slack/PagerDuty alert webhooks, and continuous TLS expiry monitors require a dedicated cron scheduler service not yet exposed in the backend API. Below are the targets you have manually audited so far, with one-click re-scan support.
+                </p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Previously Audited Targets (Manual Rescan Available)</div>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="website-audit">Run Manual Audit</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Target URL</th>
+                      <th>Latest Score</th>
+                      <th>Grade</th>
+                      <th>Drift Trend</th>
+                      <th>Last Checked</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monitoringTargetsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 7. AUDIT HISTORY ==================== -->
+          <section class="view-panel" id="view-history">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Audit History &amp; Drift Log</h1>
+                <p class="page-subtitle">Chronological ledger of executed security scans, score deltas, and telemetry validation provenance.</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="historyRefreshBtn">
+                  <span data-icon="refresh" data-size="14"></span> Refresh
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-bar">
+              <input type="text" id="historySearchInput" class="input-sm" placeholder="Search domain or URL…" style="min-width:220px;">
+              <select id="historyGradeFilter" class="select-sm">
+                <option value="all">All Grades</option>
+                <option value="A">Grade A</option>
+                <option value="B">Grade B</option>
+                <option value="C">Grade C</option>
+                <option value="D">Grade D</option>
+                <option value="F">Grade F</option>
+              </select>
+              <span class="badge badge-neutral" id="historyPersistenceBadge">Source: --</span>
+            </div>
+
+            <div class="card">
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Website / Target</th>
+                      <th>Score</th>
+                      <th>Grade</th>
+                      <th>Findings</th>
+                      <th>Drift</th>
+                      <th>Telemetry</th>
+                      <th>Timestamp</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 8. REPORTS ==================== -->
+          <section class="view-panel" id="view-reports">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Executive Reports &amp; Exports</h1>
+                <p class="page-subtitle">Generate stakeholder-ready A4 PDF security assessments or export machine-readable JSON/Markdown evidence.</p>
+              </div>
+            </div>
+
+            <div class="dashboard-grid-2-1">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Report Generator</div>
+                </div>
+                <div class="card-body" id="reportsSummaryBody"></div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Export Formats</div>
+                </div>
+                <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+                  <button type="button" class="btn btn-primary" id="reportsExportPdfBtn">
+                    <span data-icon="download" data-size="15"></span> Export Executive PDF (A4)
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="reportsExportJsonBtn">
+                    <span data-icon="code" data-size="15"></span> Download Raw Telemetry JSON
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="reportsExportMdBtn">
+                    <span data-icon="file-text" data-size="15"></span> Download Markdown Findings
+                  </button>
+                  <a href="/docs.html" class="btn btn-ghost">
+                    <span data-icon="book-open" data-size="15"></span> View Scoring &amp; Rubric Docs
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== 9. SETTINGS ==================== -->
+          <section class="view-panel" id="view-settings">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Workspace Settings &amp; Diagnostics</h1>
+                <p class="page-subtitle">Manage appearance preferences, default audit execution mode, and verify live backend integrations.</p>
+              </div>
+            </div>
+
+            <div class="dashboard-grid-2-1">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Interface &amp; Scan Preferences</div>
+                </div>
+                <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+                  <div class="config-row">
+                    <div>
+                      <div style="font-weight:600;">Color Theme</div>
+                      <div style="font-size:12px;color:var(--text-secondary);">Switch between crisp light slate and deep navy dark mode.</div>
+                    </div>
+                    <select id="settingsThemeSelect" class="select-sm">
+                      <option value="light">Light Mode</option>
+                      <option value="dark">Dark Mode (Deep Navy)</option>
+                    </select>
+                  </div>
+                  <div class="config-row">
+                    <div>
+                      <div style="font-weight:600;">Default Scan Execution</div>
+                      <div style="font-size:12px;color:var(--text-secondary);">Choose BullMQ async polling or direct synchronous HTTP response.</div>
+                    </div>
+                    <select id="settingsScanModeSelect" class="select-sm">
+                      <option value="async">Async Queue + Poll</option>
+                      <option value="sync">Direct Sync</option>
+                    </select>
+                  </div>
+                  <div class="config-row">
+                    <div>
+                      <div style="font-weight:600;">Local Copilot &amp; Target History</div>
+                      <div style="font-size:12px;color:var(--text-secondary);">Clear browser-cached recent target chips and Copilot conversations.</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="clearLocalCacheBtn">Clear Browser Cache</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">Backend Infrastructure Diagnostics</div>
+                  <button type="button" class="btn btn-ghost btn-sm" id="settingsHealthRefreshBtn">Re-check</button>
+                </div>
+                <div class="card-body">
+                  <div class="config-list" id="settingsDiagnosticsList"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- ==================== COLLAPSIBLE RIGHT COPILOT DRAWER ==================== -->
+        <aside class="copilot-drawer" id="copilotDrawer" aria-label="AI Copilot Side Panel">
+          <div class="card-header">
+            <div class="card-title">
+              <span data-icon="sparkles" data-size="15" style="color:var(--text);"></span>
+              <span>AI Security Copilot</span>
+            </div>
+            <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="Close Copilot drawer">
+              <span data-icon="x" data-size="15"></span>
+            </button>
+          </div>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-secondary);" id="drawerContextBanner">
+            No active audit context selected.
+          </div>
+          <div class="copilot-messages" id="drawerMessages" style="padding:14px;"></div>
+          <div class="copilot-input-area" style="padding:12px;">
+            <div class="copilot-prompts">
+              <button type="button" class="chip-btn drawer-suggest" data-prompt="Write Express Helmet middleware for missing headers">Helmet</button>
+              <button type="button" class="chip-btn drawer-suggest" data-prompt="How do I set these headers in Nginx?">Nginx</button>
+              <button type="button" class="chip-btn drawer-suggest" data-prompt="Write a strict CSP allowing Google Fonts and Stripe">CSP</button>
+            </div>
+            <div class="copilot-input-row">
+              <input type="text" id="drawerInput" placeholder="Ask about active scan…">
+              <button type="button" class="btn btn-primary btn-sm" id="drawerSendBtn">
+                <span data-icon="send" data-size="13"></span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL COMMAND PALETTE ==================== -->
+  <div class="modal-backdrop" id="cmdModalBackdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-modal">
+      <div class="cmd-search-row">
+        <span data-icon="search" data-size="16" style="color:var(--text-secondary);"></span>
+        <input type="text" id="cmdInput" placeholder="Jump to view, run audit for a domain, or toggle theme…">
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== HIDDEN PDF PRINT TEMPLATE ==================== -->
+  <div id="pdfPrintContainer" style="display:none; background:#ffffff; color:#191A23; font-family:'Inter', sans-serif; width: 690px; margin: 0 auto; padding: 18px 20px; box-sizing: border-box; font-size: 11px;">
+    <div style="page-break-inside: avoid; margin-bottom: 16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #191A23; padding-bottom: 10px; margin-bottom: 12px;">
+        <div>
+          <div style="font-size:20px; font-weight:700; color:#191A23;">SecGuard AI</div>
+          <div style="font-size:10px; color:#525461;">Web Surface Security Assessment Report</div>
+        </div>
+        <div id="pdfAuditDate" style="font-size:9.5px; color:#525461;"></div>
+      </div>
+      <div style="background:#F3F3F3; border:1.5px solid #191A23; border-radius:8px; padding:10px 14px; margin-bottom: 12px; display:flex; justify-content:space-between; gap:12px;">
+        <div>
+          <div style="font-size:9.5px; color:#525461;">TARGET SURFACE</div>
+          <div style="font-size:14px; font-weight:700;" id="pdfTargetUrl"></div>
+          <div style="font-size:9.5px; color:#525461; margin-top:4px;" id="pdfEvidenceSummary"></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:9px; color:#525461;">DETERMINISTIC SCORE</div>
+          <div style="font-size:24px; font-weight:700; color:#191A23;" id="pdfScoreText">--</div>
+          <div id="pdfGradeBadge" style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:5px; background:#B9FF66; border:1px solid #191A23; color:#191A23; display:inline-block;">GRADE --</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 10px;">
+        <div style="border:1px solid #191A23; border-radius:8px; padding:8px; text-align:center;">
+          <div style="font-size:9px; font-weight:700; color:#525461;">POSTURE</div>
+          <canvas id="pdfScoreChart" width="90" height="90"></canvas>
+        </div>
+        <div style="border:1px solid #191A23; border-radius:8px; padding:8px; text-align:center;">
+          <div style="font-size:9px; font-weight:700; color:#525461;">VECTORS</div>
+          <canvas id="pdfVectorChart" width="90" height="90"></canvas>
+        </div>
+        <div style="border:1px solid #191A23; border-radius:8px; padding:8px; text-align:center;">
+          <div style="font-size:9px; font-weight:700; color:#525461;">SEVERITY</div>
+          <canvas id="pdfSeverityChart" width="135" height="95"></canvas>
+        </div>
+      </div>
+    </div>
+    <h3 style="font-size:12.5px; margin-bottom:6px; color:#191A23;">1. HTTP Security Headers</h3>
+    <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #191A23;"><thead><tr style="background:#191A23; color:#B9FF66;"><th style="padding:5px;text-align:left;">Header</th><th style="padding:5px;text-align:left;">Standard</th><th style="padding:5px;text-align:left;">Status</th><th style="padding:5px;text-align:left;">Impact</th></tr></thead><tbody id="pdfHeadersTableBody"></tbody></table>
+    <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">2. TLS &amp; Certificates</h3>
+    <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #191A23;"><thead><tr style="background:#191A23; color:#B9FF66;"><th style="padding:5px;text-align:left;">Attribute</th><th style="padding:5px;text-align:left;">Value</th><th style="padding:5px;text-align:left;">Evaluation</th></tr></thead><tbody id="pdfTlsTableBody"></tbody></table>
+    <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">3. Client-Side DOM AST</h3>
+    <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #191A23;"><thead><tr style="background:#191A23; color:#B9FF66;"><th style="padding:5px;text-align:left;">Vector</th><th style="padding:5px;text-align:left;">Observation</th><th style="padding:5px;text-align:left;">Risk</th></tr></thead><tbody id="pdfDomTableBody"></tbody></table>
+    <h3 style="font-size:12.5px; margin:14px 0 6px; color:#191A23;">4. Security Analysis &amp; Remediation</h3>
+    <div id="pdfAiBody" style="background:#F3F3F3; border:1px solid #191A23; border-radius:8px; padding:12px; font-size:10.5px;"></div>
+  </div>
+
+  <script src="/js/icons.js"></script>
+  <script src="/js/markdown.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

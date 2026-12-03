@@ -1,10 +1,12 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const { dispatchAuditJob, getJobStatus } = require('../queue/auditQueue');
-const { executeAuditScan } = require('../services/auditRunner');
+const { executeAuditScan, getSessionAudits, getSessionAuditById } = require('../services/auditRunner');
 const { normalizeAuditUrl } = require('../services/auditUrl');
 const { tierRateLimiter, getOrCreateUser } = require('../middleware/rateLimiter');
 const { AuditResult } = require('../models/schema');
+const { buildStructuredFindings } = require('../services/scoringEngine');
+const { chatWithSecurityAgent } = require('../services/aiAgent');
 
 const router = express.Router();
 
@@ -15,6 +17,34 @@ function normalizeUrl(rawUrl) {
     url = 'https://' + url;
   }
   return url;
+}
+
+function buildTimeline(history) {
+  return history.map((entry, index) => {
+    const olderEntry = history[index + 1];
+    const score = typeof entry.securityScore === 'number' ? entry.securityScore : entry.score;
+    const olderScore = olderEntry
+      ? (typeof olderEntry.securityScore === 'number' ? olderEntry.securityScore : olderEntry.score)
+      : null;
+    const deltaScore = olderScore !== null
+      ? Number((score - olderScore).toFixed(2))
+      : 0;
+
+    const structuredFindings = Array.isArray(entry.structuredFindings) && entry.structuredFindings.length > 0
+      ? entry.structuredFindings
+      : (entry.headers || entry.domAnalysis ? buildStructuredFindings(entry.headers || {}, entry.domAnalysis || {}) : []);
+
+    return {
+      ...entry,
+      securityScore: score,
+      score,
+      structuredFindings,
+      deltaScore,
+      trend: olderEntry
+        ? (deltaScore > 0 ? 'improved' : deltaScore < 0 ? 'declined' : 'stable')
+        : 'baseline'
+    };
+  });
 }
 
 // POST /api/audit — enqueue or dispatch a new asynchronous security scan
@@ -34,7 +64,6 @@ router.post('/audit', tierRateLimiter, async (req, res) => {
 
   const effectiveUserId = req.user ? req.user._id : userId;
 
-  // Direct sync mode
   if (sync === true) {
     try {
       const result = await executeAuditScan(url, effectiveUserId);
@@ -78,21 +107,38 @@ router.post('/audit/direct', tierRateLimiter, async (req, res) => {
   }
 });
 
-// GET /api/audit/result/:auditId — fetch full persisted audit document
+// GET /api/audit/result/:auditId — fetch full persisted or session-memory audit document
 router.get('/audit/result/:auditId', async (req, res) => {
   try {
+    const sessionItem = getSessionAuditById(req.params.auditId);
     if (mongoose.connection.readyState !== 1) {
-      return res.status(503).json({ error: 'Database not connected' });
+      if (sessionItem) return res.json(sessionItem);
+      return res.status(404).json({ error: 'Audit result not found in session store (MongoDB offline)' });
     }
-    const result = await AuditResult.findById(req.params.auditId);
-    if (!result) return res.status(404).json({ error: 'Audit result not found' });
-    res.json(result);
+    if (!mongoose.Types.ObjectId.isValid(req.params.auditId)) {
+      if (sessionItem) return res.json(sessionItem);
+      return res.status(404).json({ error: 'Audit result not found' });
+    }
+    const result = await AuditResult.findById(req.params.auditId).lean();
+    if (!result) {
+      if (sessionItem) return res.json(sessionItem);
+      return res.status(404).json({ error: 'Audit result not found' });
+    }
+    const structuredFindings = Array.isArray(result.structuredFindings) && result.structuredFindings.length > 0
+      ? result.structuredFindings
+      : buildStructuredFindings(result.headers || {}, result.domAnalysis || {});
+    res.json({
+      ...result,
+      auditId: result._id.toString(),
+      score: result.securityScore,
+      structuredFindings
+    });
   } catch (err) {
     res.status(500).json({ error: 'Failed to retrieve audit result', detail: err.message });
   }
 });
 
-// GET /api/audit/history — historical drift timeline
+// GET /api/audit/history — historical drift timeline (MongoDB or session fallback)
 router.get('/audit/history/:userId?', async (req, res) => {
   try {
     const requestedUserId = req.params.userId || req.query.userId;
@@ -103,8 +149,19 @@ router.get('/audit/history/:userId?', async (req, res) => {
       return res.status(400).json({ error: 'Invalid userId format' });
     }
 
+    let historyUrl = null;
+    if (url) {
+      try {
+        historyUrl = normalizeAuditUrl(url);
+      } catch (err) {
+        return res.status(400).json({ error: 'Target must be a valid URL' });
+      }
+    }
+
     if (mongoose.connection.readyState !== 1) {
-      return res.status(503).json({ error: 'Database not connected' });
+      const sessionHistory = getSessionAudits(historyUrl);
+      res.set('X-Persistence-Mode', 'session-memory');
+      return res.json(buildTimeline(sessionHistory));
     }
 
     const user = requestedUserId
@@ -112,14 +169,7 @@ router.get('/audit/history/:userId?', async (req, res) => {
       : await getOrCreateUser(undefined, 'developer');
     filter.userId = user._id;
 
-    if (url) {
-      let historyUrl;
-      try {
-        historyUrl = normalizeAuditUrl(url);
-      } catch (err) {
-        return res.status(400).json({ error: 'Target must be a valid URL' });
-      }
-
+    if (historyUrl) {
       const legacyUrl = normalizeUrl(url);
       filter.$or = [
         { normalizedUrl: historyUrl },
@@ -131,25 +181,11 @@ router.get('/audit/history/:userId?', async (req, res) => {
     const history = await AuditResult.find(filter)
       .sort({ timestamp: -1, _id: -1 })
       .limit(30)
-      .select('url securityScore grade deductions timestamp status')
+      .select('url normalizedUrl securityScore grade deductions structuredFindings telemetryMeta headers domAnalysis aiSource aiModel timestamp status')
       .lean();
 
-    const timeline = history.map((entry, index) => {
-      const olderEntry = history[index + 1];
-      const deltaScore = olderEntry
-        ? Number((entry.securityScore - olderEntry.securityScore).toFixed(2))
-        : 0;
-
-      return {
-        ...entry,
-        deltaScore,
-        trend: olderEntry
-          ? (deltaScore > 0 ? 'improved' : deltaScore < 0 ? 'declined' : 'stable')
-          : 'baseline'
-      };
-    });
-
-    res.json(timeline);
+    res.set('X-Persistence-Mode', 'mongodb');
+    res.json(buildTimeline(history));
   } catch (err) {
     console.error('[routes/audit] History lookup failed:', err.message);
     res.status(500).json({ error: 'Failed to retrieve audit history', detail: err.message });
@@ -169,8 +205,6 @@ router.get('/audit/:jobId', async (req, res) => {
     res.status(500).json({ error: 'Failed to get job status', detail: err.message });
   }
 });
-
-const { chatWithSecurityAgent } = require('../services/aiAgent');
 
 // POST /api/audit/chat — interactive AI Security Copilot conversation
 router.post('/audit/chat', async (req, res) => {

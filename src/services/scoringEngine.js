@@ -48,4 +48,193 @@ function gradeFromScore(score) {
   return 'F';
 }
 
-module.exports = { calculateDeterministicScore, gradeFromScore };
+/**
+ * Produces structured security findings with CWE/CVE references,
+ * evidence, impact, remediation, and explicit validation status
+ * (verified, potential, simulated, or failed).
+ */
+function buildStructuredFindings(headers = {}, dom = {}) {
+  const findings = [];
+  const headerStatus = headers.isSimulated ? 'simulated' : 'verified';
+  const domStatus = dom.isSimulated ? 'simulated' : 'verified';
+
+  if (!headers.csp) {
+    findings.push({
+      id: 'missing-csp',
+      title: 'Missing Content-Security-Policy (CSP) Header',
+      category: 'HTTP Security',
+      severity: 'high',
+      penalty: 20,
+      description: 'The origin response omits the Content-Security-Policy header, leaving browsers without an explicit allowlist for scripts, styles, objects, or frame ancestors.',
+      evidence: `HTTP ${headers.statusCode || 200} response from ${headers.finalUrl || 'target'}: content-security-policy header not present`,
+      impact: 'Increases blast radius of reflected or stored XSS by allowing arbitrary inline or third-party script execution and session token exfiltration.',
+      remediation: "Enforce a strict policy such as: Content-Security-Policy: default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+      references: ['CWE-693', 'OWASP A05:2021', 'W3C CSP Level 3'],
+      validationStatus: headerStatus
+    });
+  }
+
+  if (!headers.hsts) {
+    findings.push({
+      id: 'missing-hsts',
+      title: 'Missing Strict-Transport-Security (HSTS) Header',
+      category: 'Transport & TLS',
+      severity: 'high',
+      penalty: 15,
+      description: 'Strict-Transport-Security is not enforced in HTTPS responses, allowing initial plaintext HTTP requests before redirect.',
+      evidence: `HTTP ${headers.statusCode || 200} response: strict-transport-security header absent`,
+      impact: 'Exposes users on untrusted networks to SSL stripping and Man-in-the-Middle (MITM) downgrade attacks.',
+      remediation: 'Add header: Strict-Transport-Security: max-age=31536000; includeSubDomains; preload',
+      references: ['CWE-319', 'RFC 6797', 'OWASP A02:2021'],
+      validationStatus: headerStatus
+    });
+  }
+
+  if (!headers.xFrame) {
+    findings.push({
+      id: 'missing-xfo',
+      title: 'Missing X-Frame-Options Clickjacking Guard',
+      category: 'HTTP Security',
+      severity: 'medium',
+      penalty: 10,
+      description: 'The response does not restrict iframe embedding via X-Frame-Options.',
+      evidence: 'x-frame-options header not present in origin response headers',
+      impact: 'Allows malicious third-party sites to overlay transparent iframes over authenticated UI actions (UI redressing / clickjacking).',
+      remediation: 'Set X-Frame-Options: DENY (or SAMEORIGIN) alongside CSP frame-ancestors.',
+      references: ['CWE-1021', 'RFC 7034'],
+      validationStatus: headerStatus
+    });
+  }
+
+  if (!headers.xContentTypeOptions) {
+    findings.push({
+      id: 'missing-nosniff',
+      title: 'Missing X-Content-Type-Options: nosniff',
+      category: 'HTTP Security',
+      severity: 'low',
+      penalty: 5,
+      description: 'Browser MIME type sniffing is not explicitly disabled.',
+      evidence: 'x-content-type-options header absent',
+      impact: 'Browsers may reinterpret benign content types as executable scripts or stylesheets.',
+      remediation: 'Configure server to send X-Content-Type-Options: nosniff on all responses.',
+      references: ['CWE-16', 'OWASP A05:2021'],
+      validationStatus: headerStatus
+    });
+  }
+
+  if (!headers.referrerPolicy) {
+    findings.push({
+      id: 'missing-referrer-policy',
+      title: 'Missing Referrer-Policy Header',
+      category: 'HTTP Security',
+      severity: 'low',
+      penalty: 0,
+      description: 'No explicit Referrer-Policy is configured; browsers fall back to default referrer leakage rules.',
+      evidence: 'referrer-policy header not detected',
+      impact: 'Sensitive query parameters or internal route paths may leak in cross-origin Referer headers.',
+      remediation: 'Set Referrer-Policy: strict-origin-when-cross-origin',
+      references: ['CWE-200', 'W3C Referrer Policy'],
+      validationStatus: headerStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  if (!headers.permissionsPolicy) {
+    findings.push({
+      id: 'missing-permissions-policy',
+      title: 'Missing Permissions-Policy Header',
+      category: 'HTTP Security',
+      severity: 'low',
+      penalty: 0,
+      description: 'Hardware and browser feature permissions (camera, microphone, geolocation) are not explicitly constrained.',
+      evidence: 'permissions-policy header not detected',
+      impact: 'Embedded third-party scripts or frames may inherit unnecessary browser capability access.',
+      remediation: 'Add Permissions-Policy: camera=(), microphone=(), geolocation=()',
+      references: ['CWE-284', 'W3C Permissions Policy'],
+      validationStatus: headerStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  if (headers.tls && headers.tls.authorized === false) {
+    findings.push({
+      id: 'tls-untrusted-cert',
+      title: 'Untrusted or Unverified TLS Certificate Chain',
+      category: 'Transport & TLS',
+      severity: 'critical',
+      penalty: 0,
+      description: 'The TLS handshake completed with an untrusted, self-signed, or hostname-mismatched certificate.',
+      evidence: `TLS socket authorized=false (${headers.tls.authorizationError || 'untrusted certificate'})`,
+      impact: 'Clients cannot cryptographically verify server identity, enabling trivial MITM interception.',
+      remediation: 'Provision a valid CA-signed certificate covering the full hostname and intermediate chain.',
+      references: ['CWE-295', 'OWASP A02:2021'],
+      validationStatus: headerStatus === 'simulated' ? 'simulated' : 'failed'
+    });
+  }
+
+  if (dom.vulnerableJQueryDetected) {
+    findings.push({
+      id: 'legacy-jquery',
+      title: 'Outdated jQuery 1.x / 2.x Client-Side Library',
+      category: 'Client-Side DOM',
+      severity: 'critical',
+      penalty: 20,
+      description: 'DOM AST analysis matched legacy jQuery 1.x or 2.x script references affected by known DOM XSS vulnerabilities.',
+      evidence: (dom.externalScriptsSample || []).filter((s) => /jquery[.-][12]\./i.test(s)).join(', ') || 'jQuery 1.x/2.x script tag detected in HTML AST',
+      impact: 'Attackers can exploit jQuery.htmlPrefilter or cross-domain AJAX handling to execute arbitrary JavaScript in the victim browser.',
+      remediation: 'Upgrade to jQuery 3.7.1+ with Subresource Integrity (SRI) hashes and crossorigin="anonymous".',
+      references: ['CVE-2020-11022', 'CVE-2015-9251', 'CWE-79'],
+      validationStatus: domStatus
+    });
+  }
+
+  if (dom.formActionHttp) {
+    findings.push({
+      id: 'cleartext-form-action',
+      title: 'Cleartext HTTP Form Submission Endpoint',
+      category: 'Client-Side DOM',
+      severity: 'high',
+      penalty: 15,
+      description: `Detected ${dom.insecureFormActionCount || 1} HTML form(s) configured with an unencrypted http:// action attribute.`,
+      evidence: (dom.insecureFormsSample || []).join(', ') || `${dom.insecureFormActionCount || 1} <form action="http://..."> element(s) in DOM`,
+      impact: 'User credentials, tokens, or form inputs are transmitted in plaintext over the network regardless of parent page HTTPS.',
+      remediation: 'Update all form action attributes to HTTPS endpoints or relative paths served strictly over TLS.',
+      references: ['CWE-319', 'OWASP A02:2021'],
+      validationStatus: domStatus
+    });
+  }
+
+  if (dom.possibleExposedSecret) {
+    findings.push({
+      id: 'exposed-secret-pattern',
+      title: 'Potential Exposed Secret or API Token in HTML Source',
+      category: 'Client-Side DOM',
+      severity: 'high',
+      penalty: 10,
+      description: 'Pattern analysis flagged a high-entropy token or API key assignment embedded directly inside public HTML/inline script markup.',
+      evidence: 'Matched key/secret/token literal pattern (>=16 chars) in fetched HTML document',
+      impact: 'Publicly readable credentials can be harvested by automated scrapers to abuse backend APIs.',
+      remediation: 'Move credentials to server-side environment variables and rotate any exposed key immediately.',
+      references: ['CWE-798', 'OWASP A07:2021'],
+      validationStatus: domStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  if ((dom.inlineScriptCount || 0) > 3) {
+    findings.push({
+      id: 'high-inline-scripts',
+      title: `Elevated Inline Script Density (${dom.inlineScriptCount} blocks)`,
+      category: 'Client-Side DOM',
+      severity: 'medium',
+      penalty: 0,
+      description: 'Multiple inline <script> blocks make strict Content-Security-Policy enforcement difficult without unsafe-inline.',
+      evidence: `Cheerio AST counted ${dom.inlineScriptCount} inline <script> tags and ${dom.externalScriptCount || 0} external scripts`,
+      impact: 'Reduces CSP effectiveness against XSS if unsafe-inline is required for application functionality.',
+      remediation: 'Externalize inline scripts into static bundles or attach per-request cryptographic CSP nonces.',
+      references: ['CWE-79', 'CSP Level 3'],
+      validationStatus: domStatus === 'simulated' ? 'simulated' : 'potential'
+    });
+  }
+
+  return findings;
+}
+
+module.exports = { calculateDeterministicScore, gradeFromScore, buildStructuredFindings };

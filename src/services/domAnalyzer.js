@@ -10,17 +10,24 @@ function hashStr(str) {
   return (h >>> 0);
 }
 
-function getSimulatedDomTelemetry(targetUrl) {
+function getSimulatedDomTelemetry(targetUrl, fallbackReason = 'DOM fetch unavailable', durationMs = 0) {
   const seed = hashStr(targetUrl.toLowerCase().trim());
   const bit = (n) => ((seed >> n) & 1) === 1;
   return {
     inlineScriptCount: seed % 7,
     externalScriptCount: 3 + (seed % 6),
+    externalScriptsSample: [],
     vulnerableJQueryDetected: bit(2),
     formActionHttp: bit(4),
     insecureFormActionCount: bit(4) ? 1 : 0,
+    insecureFormsSample: [],
     possibleExposedSecret: bit(6),
-    isSimulated: true
+    sriMissingCount: 0,
+    durationMs,
+    htmlBytes: 0,
+    isSimulated: true,
+    telemetrySource: 'simulated-fallback',
+    fallbackReason
   };
 }
 
@@ -30,13 +37,14 @@ function getSimulatedDomTelemetry(targetUrl) {
  * outdated jQuery fingerprints, unencrypted form actions, and exposed secrets.
  */
 async function analyzeDOMContent(targetUrl) {
+  const startedAt = Date.now();
   let normalized = targetUrl.trim();
   if (!/^https?:\/\//i.test(normalized)) {
     normalized = 'https://' + normalized;
   }
 
   try {
-    const { data: html } = await axios.get(normalized, {
+    const response = await axios.get(normalized, {
       timeout: 10000,
       maxRedirects: 5,
       validateStatus: () => true, // resolve even on 4xx/5xx to inspect DOM
@@ -47,20 +55,27 @@ async function analyzeDOMContent(targetUrl) {
       }
     });
 
+    const html = response.data;
+    const durationMs = Math.max(1, Date.now() - startedAt);
+
     if (typeof html !== 'string') {
-      return getSimulatedDomTelemetry(targetUrl);
+      return getSimulatedDomTelemetry(targetUrl, 'Non-HTML response body', durationMs);
     }
 
     const $ = cheerio.load(html);
 
     let inlineScripts = 0;
     const externalScripts = [];
+    let sriMissingCount = 0;
     $('script').each((_, el) => {
       const src = $(el).attr('src');
       if (!src) {
         inlineScripts++;
       } else {
         externalScripts.push(src);
+        if (/^https?:\/\//i.test(src) && !$(el).attr('integrity')) {
+          sriMissingCount++;
+        }
       }
     });
 
@@ -68,7 +83,12 @@ async function analyzeDOMContent(targetUrl) {
       || $('script[src*="jquery-2."]').length > 0
       || externalScripts.some((s) => /jquery[.-][12]\.\d/i.test(s));
 
-    const insecureFormActions = $('form[action^="http://"]').length;
+    const insecureForms = [];
+    $('form[action^="http://"]').each((_, el) => {
+      const action = $(el).attr('action');
+      if (action) insecureForms.push(action.slice(0, 120));
+    });
+    const insecureFormActions = insecureForms.length;
 
     const exposedTokenPattern = /(api[_-]?key|secret|token|auth[_-]?token)\s*[:=]\s*["'][A-Za-z0-9_\-]{16,}["']/i;
     const exposedTokenLikely = exposedTokenPattern.test(html);
@@ -76,15 +96,24 @@ async function analyzeDOMContent(targetUrl) {
     return {
       inlineScriptCount: inlineScripts,
       externalScriptCount: externalScripts.length,
+      externalScriptsSample: externalScripts.slice(0, 12),
       vulnerableJQueryDetected: hasOutdatedJQuery,
       formActionHttp: insecureFormActions > 0,
       insecureFormActionCount: insecureFormActions,
+      insecureFormsSample: insecureForms.slice(0, 5),
       possibleExposedSecret: exposedTokenLikely,
-      isSimulated: false
+      sriMissingCount,
+      durationMs,
+      htmlBytes: Buffer.byteLength(html, 'utf8'),
+      statusCode: response.status,
+      isSimulated: false,
+      telemetrySource: 'live',
+      fallbackReason: null
     };
   } catch (err) {
+    const durationMs = Math.max(1, Date.now() - startedAt);
     console.warn(`[domAnalyzer] DOM fetch issue (${err.message}) for ${targetUrl}, providing simulated fallback.`);
-    return getSimulatedDomTelemetry(targetUrl);
+    return getSimulatedDomTelemetry(targetUrl, err.message || 'DOM fetch failed', durationMs);
   }
 }
 

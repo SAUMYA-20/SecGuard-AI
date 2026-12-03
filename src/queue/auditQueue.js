@@ -44,6 +44,7 @@ async function dispatchAuditJob(url, userId) {
   inMemoryJobs.set(jobId, {
     id: jobId,
     state: 'active',
+    progress: null,
     returnvalue: null,
     failedReason: null,
     createdAt: Date.now()
@@ -52,7 +53,12 @@ async function dispatchAuditJob(url, userId) {
   // Execute asynchronously out-of-band so response returns immediately
   setImmediate(async () => {
     try {
-      const result = await executeAuditScan(url, userId);
+      const result = await executeAuditScan(url, userId, (progressPayload) => {
+        const existing = inMemoryJobs.get(jobId);
+        if (existing) {
+          existing.progress = progressPayload;
+        }
+      });
       const existing = inMemoryJobs.get(jobId);
       if (existing) {
         existing.state = 'completed';
@@ -81,6 +87,7 @@ async function getJobStatus(jobId) {
     return {
       id: localJob.id,
       state: localJob.state,
+      progress: localJob.progress,
       returnvalue: localJob.returnvalue,
       failedReason: localJob.failedReason
     };
@@ -91,7 +98,7 @@ async function getJobStatus(jobId) {
       const job = await auditQueue.getJob(jobId);
       if (job) {
         const state = await job.getState();
-        
+
         // If a job got stuck in waiting for over 4 seconds, process in-flight
         if (state === 'waiting' && (Date.now() - (job.timestamp || Date.now())) > 4000) {
           console.log(`[queue] Job ${jobId} waiting in queue — running inline execution fallback.`);
@@ -100,6 +107,7 @@ async function getJobStatus(jobId) {
             return {
               id: job.id,
               state: 'completed',
+              progress: { currentStageIndex: 5, stages: auditData.stages },
               returnvalue: auditData,
               failedReason: null
             };
@@ -111,6 +119,7 @@ async function getJobStatus(jobId) {
         return {
           id: job.id,
           state,
+          progress: job.progress || null,
           returnvalue: job.returnvalue,
           failedReason: job.failedReason
         };

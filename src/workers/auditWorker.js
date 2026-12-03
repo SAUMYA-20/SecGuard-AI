@@ -13,7 +13,9 @@ try {
       const { url, userId } = job.data;
       console.log(`[worker] Processing BullMQ job ${job.id} -> ${url}`);
 
-      const auditData = await executeAuditScan(url, userId);
+      const auditData = await executeAuditScan(url, userId, (progressPayload) => {
+        job.updateProgress(progressPayload).catch(() => {});
+      });
 
       console.log(`[worker] Job ${job.id} complete — score ${auditData.score}/100 (${auditData.grade})`);
       return auditData;

@@ -22,7 +22,6 @@ function generateFallbackInsights(auditPayload) {
   const { url = 'Target Surface', score = 100, headers = {}, domAnalysis = {} } = auditPayload;
   const issues = [];
 
-  // 1. Content-Security-Policy
   if (!headers.csp) {
     issues.push({
       vector: 'Content-Security-Policy (CSP Level 3)',
@@ -38,7 +37,6 @@ Header always set Content-Security-Policy "default-src 'self'; script-src 'self'
     });
   }
 
-  // 2. Strict-Transport-Security (HSTS)
   if (!headers.hsts) {
     issues.push({
       vector: 'Strict-Transport-Security (HSTS - RFC 6797)',
@@ -54,7 +52,6 @@ Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains
     });
   }
 
-  // 3. X-Frame-Options
   if (!headers.xFrame) {
     issues.push({
       vector: 'X-Frame-Options (Clickjacking Protection)',
@@ -70,7 +67,6 @@ app.use(helmet.frameguard({ action: 'deny' }));`,
     });
   }
 
-  // 4. X-Content-Type-Options
   if (!headers.xContentTypeOptions) {
     issues.push({
       vector: 'X-Content-Type-Options (MIME Sniffing Prevention)',
@@ -86,7 +82,6 @@ app.use(helmet.noSniff());`,
     });
   }
 
-  // 5. Outdated jQuery CVEs
   if (domAnalysis.vulnerableJQueryDetected) {
     issues.push({
       vector: 'Legacy jQuery 1.x / 2.x Library (CVE-2015-9251, CVE-2020-11022)',
@@ -103,7 +98,6 @@ app.use(helmet.noSniff());`,
     });
   }
 
-  // 6. Cleartext HTTP Form Action
   if (domAnalysis.formActionHttp) {
     issues.push({
       vector: 'Unencrypted Form Action (Cleartext HTTP Transmission)',
@@ -118,12 +112,11 @@ app.use(helmet.noSniff());`,
     });
   }
 
-  // 7. High Inline Script Count
   if (domAnalysis.inlineScriptCount > 3) {
     issues.push({
       vector: `High Inline Script Density (${domAnalysis.inlineScriptCount} inline scripts detected)`,
       severity: 'MEDIUM (CVSS 4.3)',
-      mechanics: 'Multiple raw `<script>` blocks scattered throughout the HTML document prevent the enforcement of a strict CSP without using \'unsafe-inline\', widening the exploitation window for reflected/stored XSS.',
+      mechanics: "Multiple raw `<script>` blocks scattered throughout the HTML document prevent the enforcement of a strict CSP without using 'unsafe-inline', widening the exploitation window for reflected/stored XSS.",
       fixTitle: 'Externalize Scripts or Implement Cryptographic CSP Nonces',
       fixCode: `// In Node.js / Express with Helmet:
 const crypto = require('crypto');
@@ -131,62 +124,78 @@ app.use((req, res, next) => {
   res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
   res.setHeader("Content-Security-Policy", "script-src 'self' 'nonce-" + res.locals.cspNonce + "'");
   next();
-});
-
-<!-- In HTML template: -->
-<script nonce="<%= cspNonce %>">
-  // Secure inline script execution
-</script>`,
+});`,
       fixLang: 'javascript'
     });
   }
 
-  // Compose Detailed Report
-  let output = `### 1. 🛡️ Executive Threat & Posture Assessment
-Target **${url}** underwent a deep multi-vector surface analysis, achieving a deterministic security rating of **${score}/100** (${score >= 85 ? 'LOW RISK / ROBUST' : score >= 65 ? 'MODERATE RISK / HARDENING REQUIRED' : 'ELEVATED RISK / CRITICAL VULNERABILITIES IDENTIFIED'}).
+  let output = `### 1. Executive Threat & Posture Assessment
+Target **${url}** underwent a multi-vector surface analysis, achieving a deterministic security rating of **${score}/100** (${score >= 85 ? 'LOW RISK / ROBUST' : score >= 65 ? 'MODERATE RISK / HARDENING REQUIRED' : 'ELEVATED RISK / CRITICAL VULNERABILITIES IDENTIFIED'}).
 
 `;
 
   if (issues.length === 0) {
-    output += `The surface exhibits exemplary defense-in-depth posture. All primary transport-layer encryption parameters (TLS 1.3), RFC security headers, and client-side DOM execution models comply with OWASP Top 10 and NIST SP 800-53 security standards.\n\n### 2. 🔍 Multi-Vector Threat Analysis\nNo actionable security vulnerabilities were identified in the public surface telemetry.\n\n### 3. 🗺️ Proactive Zero-Trust Recommendations\n- Implement automated Subresource Integrity (SRI) on all external CDN assets.\n- Integrate automated pre-commit DevSecOps linting (e.g., Semgrep, Snyk) into CI/CD pipelines.\n- Establish continuous certificate transparency monitoring.`;
+    output += `The surface exhibits strong defense-in-depth posture. Primary transport-layer encryption parameters, RFC security headers, and client-side DOM execution checks align with OWASP Top 10 and NIST SP 800-53 guidance.
+
+### 2. Multi-Vector Threat Analysis
+No primary deductions were identified in the public surface telemetry.
+
+### 3. Proactive Zero-Trust Recommendations
+- Implement automated Subresource Integrity (SRI) on all external CDN assets.
+- Integrate automated pre-commit DevSecOps linting (e.g., Semgrep, Snyk) into CI/CD pipelines.
+- Establish continuous certificate transparency monitoring.`;
     return output;
   }
 
-  output += `Our inspection identified **${issues.length} distinct security finding${issues.length > 1 ? 's' : ''}** impacting client-side DOM integrity, transport security, and browser execution boundaries. Addressing these gaps is required to align with modern DevSecOps standards.\n\n`;
+  output += `Inspection identified **${issues.length} distinct security finding${issues.length > 1 ? 's' : ''}** impacting client-side DOM integrity, transport security, and browser execution boundaries.
 
-  output += `### 2. 🔍 Multi-Vector Vulnerability Breakdown & Threat Modeling\n\n`;
+`;
+
+  output += `### 2. Multi-Vector Vulnerability Breakdown & Threat Modeling\n\n`;
   issues.forEach((item, idx) => {
     output += `#### ${idx + 1}. ${item.vector}\n`;
     output += `- **Severity Rating**: \`${item.severity}\`\n`;
     output += `- **Threat Mechanics**: ${item.mechanics}\n\n`;
   });
 
-  output += `### 3. 🛠️ Targeted DevSecOps Remediation & Implementation Patches\n\n`;
+  output += `### 3. Targeted DevSecOps Remediation & Implementation Patches\n\n`;
   issues.forEach((item) => {
     output += `#### Remediation: ${item.fixTitle}\n`;
     output += `\`\`\`${item.fixLang}\n${item.fixCode}\n\`\`\`\n\n`;
   });
 
-  output += `### 4. 🗺️ Zero-Trust Architecture Roadmap\n`;
+  output += `### 4. Zero-Trust Architecture Roadmap\n`;
   output += `- **Subresource Integrity (SRI)**: Enforce cryptographic SHA-384/512 hashes on all external scripts.\n`;
   output += `- **DNS CAA Records**: Publish Certificate Authority Authorization records to restrict unauthorized SSL certificate issuance.\n`;
-  output += `- **CSP Nonce Automation**: Replace all inline script blocks with cryptographically randomized nonces in application server middleware.`;
+  output += `- **CSP Nonce Automation**: Replace inline script blocks with cryptographically randomized nonces in server middleware.`;
 
   return output;
 }
 
 /**
- * Invokes Google Gemini 3.6 to perform high-depth DevSecOps threat modeling and remediation analysis.
+ * Generates AI insights and returns explicit provenance metadata
+ * ('gemini' vs 'rule-based-fallback') alongside duration.
  */
-async function generateAIEngineeredInsights(auditPayload) {
+async function generateAIEngineeredInsightsWithMeta(auditPayload) {
+  const startedAt = Date.now();
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey.trim() === '' || apiKey.startsWith('AQ.')) {
-    return generateFallbackInsights(auditPayload);
+    return {
+      text: generateFallbackInsights(auditPayload),
+      source: 'rule-based-fallback',
+      model: 'deterministic-rule-engine',
+      durationMs: Math.max(1, Date.now() - startedAt)
+    };
   }
 
   const ai = getGenAIClient();
   if (!ai) {
-    return generateFallbackInsights(auditPayload);
+    return {
+      text: generateFallbackInsights(auditPayload),
+      source: 'rule-based-fallback',
+      model: 'deterministic-rule-engine',
+      durationMs: Math.max(1, Date.now() - startedAt)
+    };
   }
 
   const prompt = `You are a Principal DevSecOps Architect and Senior Application Security Auditor for SecGuard AI.
@@ -204,31 +213,31 @@ ${JSON.stringify(auditPayload.headers, null, 2)}
 ${JSON.stringify(auditPayload.domAnalysis, null, 2)}
 
 === YOUR DETAILED AUDIT INSTRUCTIONS ===
-Deliver an in-depth, professional security analysis structured with the following exact markdown sections:
+Deliver an in-depth, professional security analysis structured with the following exact markdown sections (avoid emojis in headings):
 
-### 1. 🛡️ Executive Threat & Posture Assessment
+### 1. Executive Threat & Posture Assessment
 - Provide a comprehensive, technical executive briefing analyzing the overall surface attack surface and security resilience.
 - Evaluate the risk tier (Critical, High, Medium, Low) based on the observed data.
 - Explain how these findings impact compliance frameworks (e.g. OWASP Top 10, PCI-DSS 4.0, SOC 2 Type II).
 
-### 2. 🔍 Multi-Vector Vulnerability Breakdown & Threat Modeling
+### 2. Multi-Vector Vulnerability Breakdown & Threat Modeling
 For each identified flaw (missing header, outdated JS library, cleartext form, TLS weakness):
-- **Vulnerability Mechanics**: Explain how an adversary could exploit this gap in a real-world scenario (e.g. Session Hijacking, Clickjacking, MIME Confusion, Man-in-the-Middle downgrade).
-- **CVSS v3.1 Severity Rating**: Provide approximate severity rating (e.g. Critical 9.0+, High 7.0-8.9, Medium 4.0-6.9, Low 0.1-3.9).
+- **Vulnerability Mechanics**: Explain how an adversary could exploit this gap in a real-world scenario.
+- **CVSS v3.1 Severity Rating**: Provide approximate severity rating.
 - **Blast Radius & Data Exposure**: What assets (cookies, tokens, credentials, DOM context) are vulnerable.
 
 If no vulnerabilities are detected, analyze the positive hardening posture and provide proactive defense-in-depth recommendations.
 
-### 3. 🛠️ Targeted DevSecOps Remediation & Implementation Patches
+### 3. Targeted DevSecOps Remediation & Implementation Patches
 Provide tailored, copy-paste ready code patches ONLY for the identified issues:
 - **Server Configuration Directives**: Exact Nginx, Apache, or Node.js Helmet snippets for any missing headers.
-- **Client-Side / HTML Hardening**: Exact script upgrade snippets (e.g., modern jQuery 3.7+ with SRI hashes) or HTTPS form action fixes.
-- **Verification Command**: Provide a \`curl -I\` or DevTools command to verify the remediation once deployed.
+- **Client-Side / HTML Hardening**: Exact script upgrade snippets or HTTPS form action fixes.
+- **Verification Command**: Provide a \`curl -I\` command to verify the remediation once deployed.
 
-### 4. 🗺️ Zero-Trust Architecture & Proactive Roadmap
-- Provide 2-3 forward-looking architectural best practices (e.g., Subresource Integrity, DNS CAA records, CSP Nonce pipelines, automated CI/CD SAST scanning) to maintain a zero-trust posture.
+### 4. Zero-Trust Architecture & Proactive Roadmap
+- Provide 2-3 forward-looking architectural best practices (Subresource Integrity, DNS CAA records, CSP Nonce pipelines, automated CI/CD SAST scanning).
 
-Format in clean, structured Markdown with code fences (\`\`\`nginx, \`\`\`html, \`\`\`javascript, \`\`\`bash). Maintain high technical depth and clear readability.`;
+Format in clean, structured Markdown with code fences (\`\`\`nginx, \`\`\`html, \`\`\`javascript, \`\`\`bash).`;
 
   const configuredModel = process.env.GEMINI_MODEL || 'gemini-3.6';
   const modelsToTry = [
@@ -250,7 +259,12 @@ Format in clean, structured Markdown with code fences (\`\`\`nginx, \`\`\`html, 
       ]);
 
       if (response && response.text) {
-        return response.text;
+        return {
+          text: response.text,
+          source: 'gemini',
+          model,
+          durationMs: Math.max(1, Date.now() - startedAt)
+        };
       }
     } catch (err) {
       console.warn(`[aiAgent] Gemini model ${model} notice:`, err.message);
@@ -258,12 +272,37 @@ Format in clean, structured Markdown with code fences (\`\`\`nginx, \`\`\`html, 
   }
 
   console.log('[aiAgent] Employing dynamic synthesized DevSecOps generator.');
-  return generateFallbackInsights(auditPayload);
+  return {
+    text: generateFallbackInsights(auditPayload),
+    source: 'rule-based-fallback',
+    model: 'deterministic-rule-engine',
+    durationMs: Math.max(1, Date.now() - startedAt)
+  };
+}
+
+async function generateAIEngineeredInsights(auditPayload) {
+  const res = await generateAIEngineeredInsightsWithMeta(auditPayload);
+  return res.text;
+}
+
+function buildContextCitations(auditContext = {}) {
+  const citations = [];
+  const h = auditContext.headers || {};
+  const d = auditContext.domAnalysis || {};
+  if (auditContext.url) {
+    citations.push({ label: 'Live Telemetry', detail: `${auditContext.url} (${auditContext.score ?? '--'}/100)` });
+  }
+  if (!h.csp) citations.push({ label: 'CWE-693 / CSP Level 3', detail: 'Content-Security-Policy missing' });
+  if (!h.hsts) citations.push({ label: 'RFC 6797 / CWE-319', detail: 'Strict-Transport-Security missing' });
+  if (!h.xFrame) citations.push({ label: 'RFC 7034 / CWE-1021', detail: 'X-Frame-Options missing' });
+  if (d.vulnerableJQueryDetected) citations.push({ label: 'CVE-2020-11022', detail: 'Outdated jQuery detected' });
+  if (d.formActionHttp) citations.push({ label: 'CWE-319', detail: 'Cleartext HTTP form action' });
+  return citations;
 }
 
 /**
  * Conversational AI Security Copilot: allows the user to continue chatting,
- * asking follow-up questions, requesting stack-specific code fixes (Express, Next.js, Django, Kubernetes, etc.)
+ * asking follow-up questions, requesting stack-specific code fixes.
  */
 async function chatWithSecurityAgent({ userMessage, auditContext = {}, conversationHistory = [] }) {
   const targetUrl = auditContext.url || 'Audited Web Surface';
@@ -271,6 +310,7 @@ async function chatWithSecurityAgent({ userMessage, auditContext = {}, conversat
   const grade = auditContext.grade || 'B';
   const headers = auditContext.headers || {};
   const domAnalysis = auditContext.domAnalysis || {};
+  const citations = buildContextCitations(auditContext);
 
   const apiKey = process.env.GEMINI_API_KEY;
   const ai = getGenAIClient();
@@ -280,8 +320,8 @@ async function chatWithSecurityAgent({ userMessage, auditContext = {}, conversat
       .map(turn => `${turn.role === 'user' ? 'User' : 'SecGuard Copilot'}: ${turn.content}`)
       .join('\n');
 
-    const prompt = `You are SecGuard AI Copilot (running on Gemini 3.6), an elite DevSecOps & Application Security Architect.
-You are in an active interactive consultation with a developer who just audited the website: ${targetUrl}.
+    const prompt = `You are SecGuard AI Copilot, an elite DevSecOps & Application Security Architect.
+You are in an active interactive consultation with a developer regarding: ${targetUrl}.
 
 === AUDIT CONTEXT ===
 - Target URL: ${targetUrl}
@@ -296,10 +336,10 @@ ${historyText || 'No prior messages in this session.'}
 ${userMessage}
 
 === INSTRUCTIONS FOR YOUR ANSWER ===
-1. Be directly actionable, technical, concise, and helpful.
-2. Provide exact production code snippets (with syntax highlighting: \`\`\`nginx, \`\`\`javascript, \`\`\`yaml, \`\`\`bash, etc.) tailored to whatever tech stack the user mentions (e.g. Express.js, Next.js, Nginx, Docker, Kubernetes Ingress, Cloudflare, AWS CloudFront, Django, Spring Boot, etc.).
-3. If they ask about attack vectors or exploit mechanics (e.g. Clickjacking, XSS, MIME sniffing, MitM), explain the exact step-by-step threat model clearly.
-4. Format in clean Markdown with bolding, lists, and language-tagged code blocks.`;
+1. Be directly actionable, technical, concise, and helpful. Do not use emojis.
+2. Provide exact production code snippets (with syntax highlighting: \`\`\`nginx, \`\`\`javascript, \`\`\`yaml, \`\`\`bash, etc.) tailored to the stack mentioned.
+3. Reference relevant standards (OWASP, CWE, RFC) where applicable.
+4. Format in clean Markdown with headings, lists, and language-tagged code blocks.`;
 
     const modelsToTry = [
       process.env.GEMINI_MODEL || 'gemini-3.6',
@@ -321,7 +361,9 @@ ${userMessage}
         if (response && response.text) {
           return {
             reply: response.text,
-            model
+            model,
+            source: 'gemini',
+            citations
           };
         }
       } catch (err) {
@@ -330,21 +372,19 @@ ${userMessage}
     }
   }
 
-  // Smart Contextual Fallback Generator when offline or no API key
   const q = userMessage.toLowerCase();
   let fallbackReply = '';
 
   if (q.includes('express') || q.includes('helmet') || q.includes('node')) {
-    fallbackReply = `### 🛡️ Express.js & Helmet Hardening Suite for \`${targetUrl}\`
+    fallbackReply = `### Express.js & Helmet Hardening Suite for \`${targetUrl}\`
 
-Here is a complete, production-ready **Helmet.js** configuration to harden all detected security headers:
+Use **Helmet.js** middleware to enforce missing browser isolation and transport headers:
 
 \`\`\`javascript
 const express = require('express');
 const helmet = require('helmet');
 const app = express();
 
-// Comprehensive DevSecOps Header Hardening
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -354,51 +394,39 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:"],
       objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
       upgradeInsecureRequests: [],
     },
   },
   hsts: {
-    maxAge: 31536000, // 1 year in seconds
+    maxAge: 31536000,
     includeSubDomains: true,
     preload: true,
   },
-  frameguard: {
-    action: 'deny', // Blocks Clickjacking
-  },
-  noSniff: true, // Prevents MIME confusion
-  referrerPolicy: {
-    policy: 'strict-origin-when-cross-origin',
-  },
+  frameguard: { action: 'deny' },
+  noSniff: true,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 }));
 \`\`\`
 
-#### Verification Command:
+#### Verification Command
 \`\`\`bash
-curl -I http://localhost:3000
+curl -I http://localhost:4000
 \`\`\``;
   } else if (q.includes('nginx') || q.includes('docker')) {
-    fallbackReply = `### 🐳 Nginx / Docker Production Security Directives for \`${targetUrl}\`
+    fallbackReply = `### Nginx Security Directives for \`${targetUrl}\`
 
-Add these directives inside your \`server {}\` or \`location / {}\` block in your \`nginx.conf\`:
+Add these directives inside your \`server {}\` block in \`nginx.conf\`:
 
 \`\`\`nginx
 server {
     listen 443 ssl http2;
     server_name ${targetUrl.replace(/^https?:\/\//, '')};
 
-    # Transport Security (HSTS)
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-
-    # Clickjacking Protection
     add_header X-Frame-Options "DENY" always;
-
-    # MIME-Sniffing Prevention
     add_header X-Content-Type-Options "nosniff" always;
-
-    # Content-Security-Policy (CSP)
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none';" always;
-
-    # Referrer & Permissions Policy
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none';" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 }
@@ -406,12 +434,12 @@ server {
 
 Reload Nginx safely without downtime:
 \`\`\`bash
-docker exec -it <container_name> nginx -s reload
+nginx -t && nginx -s reload
 \`\`\``;
   } else if (q.includes('kubernetes') || q.includes('k8s') || q.includes('ingress')) {
-    fallbackReply = `### ☸️ Kubernetes Ingress Annotations for \`${targetUrl}\`
+    fallbackReply = `### Kubernetes Ingress Annotations for \`${targetUrl}\`
 
-If you are using **ingress-nginx**, add these annotations directly to your Ingress resource:
+For **ingress-nginx**, apply security headers at the Ingress layer:
 
 \`\`\`yaml
 apiVersion: networking.k8s.io/v1
@@ -438,62 +466,58 @@ spec:
             port:
               number: 80
 \`\`\``;
-  } else if (q.includes('clickjack') || q.includes('x-frame') || q.includes('iframe')) {
-    fallbackReply = `### 🚨 Deep-Dive Threat Modeling: Clickjacking & UI Redressing
+  } else if (q.includes('csp') || q.includes('stripe') || q.includes('font')) {
+    fallbackReply = `### Strict Content-Security-Policy (Fonts & Stripe Compatible)
 
-#### 1. How the Exploit Works
-An attacker crafts a malicious webpage containing a transparent \`<iframe>\` pointing to your authenticated application (e.g., \`${targetUrl}/account/delete\` or \`/settings\`).
+This policy isolates execution while permitting Google Fonts and Stripe.js:
 
-\`\`\`html
-<!-- Attacker's Malicious Page -->
-<style>
-  iframe {
-    position: absolute;
-    opacity: 0.0001; /* Invisible to the victim */
-    z-index: 2;
-    top: 50px; left: 50px;
-  }
-  .decoy-btn {
-    position: absolute;
-    z-index: 1;
-    top: 50px; left: 50px;
-  }
-</style>
-<button class="decoy-btn">Claim Free $100 Gift Card</button>
-<iframe src="${targetUrl}/settings/delete-account"></iframe>
+\`\`\`nginx
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://js.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com; connect-src 'self' https://api.stripe.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none';" always;
 \`\`\`
 
-When the logged-in victim clicks "Claim Free Gift Card", the browser registers the click on the invisible iframe's "Confirm Delete" button.
+- Restrict \`script-src\` strictly to \`'self'\` and \`https://js.stripe.com\` (avoid \`unsafe-inline\`).
+- Monitor violations initially with \`Content-Security-Policy-Report-Only\`.`;
+  } else if (q.includes('clickjack') || q.includes('x-frame') || q.includes('iframe')) {
+    fallbackReply = `### Threat Model: Clickjacking & UI Redressing
 
-#### 2. Definitive Fix
-Deploy **X-Frame-Options: DENY** or CSP **frame-ancestors 'none'**:
+#### Attack Mechanics
+An adversary embeds \`${targetUrl}\` inside an invisible \`<iframe>\` (\`opacity: 0.0001\`) positioned over a decoy button, hijacking authenticated user clicks.
+
+\`\`\`html
+<iframe src="${targetUrl}/settings" style="opacity:0.0001; position:absolute; z-index:2;"></iframe>
+\`\`\`
+
+#### Definitive Remediation
+Deploy both \`X-Frame-Options: DENY\` and CSP \`frame-ancestors 'none'\`:
 \`\`\`nginx
 add_header X-Frame-Options "DENY" always;
 add_header Content-Security-Policy "frame-ancestors 'none';" always;
 \`\`\``;
   } else {
-    fallbackReply = `### 💬 SecGuard AI Copilot Response for \`${targetUrl}\`
+    fallbackReply = `### SecGuard Rule-Based Security Guidance for \`${targetUrl}\`
 
 Regarding your inquiry: **"${userMessage}"**
 
-For target **${targetUrl}** (Current Security Score: **${score}/100**):
+Current posture context for **${targetUrl}**: **${score}/100 (Grade ${grade})**.
 
-1. **Recommended Priority**: Address missing headers (CSP, HSTS, X-Frame-Options) to enforce browser isolation.
-2. **Implementation Strategy**:
-   - For backend APIs: Apply framework-level middleware (e.g. Helmet for Node.js, Spring Security for Java, Django Security Middleware).
-   - For reverse proxies: Inject directives at the ingress layer (Nginx, Caddy, Cloudflare Page Rules, AWS CloudFront Response Headers).
+1. **Priority Hardening**: Ensure \`Content-Security-Policy\`, \`Strict-Transport-Security\`, and \`X-Frame-Options\` are emitted by your edge proxy or application middleware.
+2. **Client-Side Hygiene**: Eliminate \`http://\` form targets, upgrade legacy jQuery 1.x/2.x dependencies, and enforce Subresource Integrity (SRI) on CDN scripts.
+3. **Verification**: Inspect live response headers with \`curl -I ${targetUrl}\`.
 
-Feel free to ask for specific code snippets (e.g., *"Show me Nginx config"*, *"How to fix with Express Helmet"*, or *"How to write a CSP for Stripe"*).`;
+Ask for specific configs (e.g., *"Express Helmet middleware"*, *"Nginx headers config"*, *"Kubernetes Ingress YAML"*, or *"Strict CSP for Stripe"*).`;
   }
 
   return {
     reply: fallbackReply,
-    model: 'gemini-3.6'
+    model: 'deterministic-rule-engine',
+    source: 'rule-based-fallback',
+    citations
   };
 }
 
 module.exports = {
   generateAIEngineeredInsights,
+  generateAIEngineeredInsightsWithMeta,
   generateFallbackInsights,
   chatWithSecurityAgent
 };

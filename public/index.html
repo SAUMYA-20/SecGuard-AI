@@ -3,98 +3,156 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SecGuard AI — Autonomous web surface security</title>
+  <meta name="description" content="See what your public website exposes. SecGuard checks headers, TLS, and client-side code, then gives you practical remediation guidance.">
+  <title>SecGuard AI — Website security, made clear</title>
   <link rel="icon" type="image/png" href="/secguard-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/app.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/landing.css">
 </head>
 <body>
-  <header class="site-nav">
-    <a class="brand" href="/">
-      <img class="brand-mark" src="/secguard-logo.png" alt="">
-      SecGuard AI
+  <header class="landing-nav">
+    <a class="landing-brand" href="/" aria-label="SecGuard AI home">
+      <img src="/secguard-logo.png" alt="">
+      <span>SecGuard<span class="brand-ai"> AI</span></span>
     </a>
-    <nav class="nav-links">
-      <a href="/product.html" data-nav>Product</a>
-      <a href="/docs.html" data-nav>Docs</a>
-      <a class="nav-cta" href="/scan.html" data-nav>Run an audit</a>
+    <nav class="landing-links" aria-label="Main navigation">
+      <a href="/product.html">Platform</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="/docs.html">Docs</a>
+      <a href="/dashboard.html#overview">Console</a>
     </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+      <span class="theme-toggle-icon" aria-hidden="true">◐</span>
+      <span class="theme-toggle-label">Dark mode</span>
+    </button>
+    <a class="landing-button landing-button--dark nav-audit" href="/dashboard.html#website-audit">Run an audit <span aria-hidden="true">↗</span></a>
   </header>
 
-  <main class="page">
-    <section class="hero">
-      <p class="kicker reveal">Web surface security</p>
-      <h1 class="reveal d1">See what your public site actually exposes.</h1>
-      <p class="lede reveal d2">SecGuard audits headers, TLS, and client-side DOM — then Gemini writes the patches. Open access. No signup.</p>
-      <div class="hero-actions reveal d3">
-        <a class="btn btn-primary" href="/scan.html">Start a live audit</a>
-        <a class="btn btn-ghost" href="/product.html">What we inspect</a>
+  <main>
+    <section class="hero landing-wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="lime-highlight">Web surface security</span></p>
+        <h1>Know what your public site <span class="headline-highlight">exposes.</span></h1>
+        <p class="hero-description">A clear, practical security audit of your website's headers, TLS, and client-side code—plus fixes you can actually use.</p>
+        <div class="hero-actions">
+          <a class="landing-button landing-button--dark" href="/dashboard.html#website-audit">Start a live audit <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="/product.html">Explore the platform <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="hero-note">No signup. Enter a public URL and get started.</p>
+      </div>
+
+      <div class="hero-visual" aria-label="SecGuard website security audit illustration">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="hero-logo-disc">
+          <img src="/secguard-logo.png" alt="SecGuard shield logo">
+        </div>
+        <span class="art-spark art-spark-one" aria-hidden="true">✦</span>
+        <span class="art-spark art-spark-two" aria-hidden="true">✦</span>
+        <div class="art-chip art-chip-top"><span class="live-dot"></span> SURFACE CHECK</div>
+        <div class="art-chip art-chip-bottom"><strong>0–100</strong><span>deterministic score</span></div>
+        <span class="art-node art-node-one" aria-hidden="true"></span>
+        <span class="art-node art-node-two" aria-hidden="true"></span>
       </div>
     </section>
 
-    <section class="stats">
-      <div class="stat reveal d1"><b>6 stages</b><span>Async telemetry pipeline</span></div>
-      <div class="stat reveal d2"><b>100-pt</b><span>Deterministic scoring</span></div>
-      <div class="stat reveal d3"><b>TLS + AST</b><span>Crypto and DOM together</span></div>
-      <div class="stat reveal d4"><b>Gemini 3.6</b><span>Contextual remediation</span></div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <h2>Built for teams who ship websites, not scanners.</h2>
-        <p>Short findings. Exact headers. Copy-ready server config.</p>
-      </div>
-      <div class="cards">
-        <article class="card reveal d1">
-          <span class="idx">01</span>
-          <h3>Transport truth</h3>
-          <p>Handshake, cipher suite, certificate trust, and HSTS — not a guess from a single curl.</p>
-        </article>
-        <article class="card reveal d2">
-          <span class="idx">02</span>
-          <h3>DOM that headers miss</h3>
-          <p>Cheerio AST finds inline scripts, legacy jQuery, and forms that still post over HTTP.</p>
-        </article>
-        <article class="card reveal d3">
-          <span class="idx">03</span>
-          <h3>AI that stays on the findings</h3>
-          <p>Gemini reasons over the scan, not generic advice. Copilot can draft Nginx, Helmet, or Ingress.</p>
-        </article>
+    <section class="trust-strip landing-wrap" aria-label="Audit coverage">
+      <p>One audit. The layers that matter.</p>
+      <div class="trust-items">
+        <span>HTTP headers</span>
+        <span>TLS</span>
+        <span>DOM analysis</span>
+        <span>AI remediation</span>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <h2>One dispatch. Six probes.</h2>
-        <p>Queue, inspect, score, reason, persist.</p>
+    <section class="services landing-wrap" id="platform">
+      <div class="section-heading">
+        <h2><span class="lime-highlight">What we inspect</span></h2>
+        <p>Useful signal from the parts of your site that browsers and attackers can see.</p>
       </div>
-      <div class="pipeline-preview">
-        <div class="pipe-card reveal d1"><strong>Queue</strong><span>BullMQ job with retry backoff.</span></div>
-        <div class="pipe-card reveal d2"><strong>TLS</strong><span>Protocol, cipher, cert expiry.</span></div>
-        <div class="pipe-card reveal d3"><strong>AST</strong><span>Scripts, libraries, form actions.</span></div>
-        <div class="pipe-card reveal d4"><strong>Score</strong><span>Fixed 100-point rubric.</span></div>
-        <div class="pipe-card reveal d5"><strong>Reason</strong><span>Gemini threat notes + patches.</span></div>
-        <div class="pipe-card reveal d6"><strong>Drift</strong><span>MongoDB timeline of scores.</span></div>
+      <div class="service-grid">
+        <article class="service-card">
+          <div class="service-card-top">
+            <h3><span class="lime-highlight">Security headers</span><br>with context</h3>
+            <span class="service-number">01</span>
+          </div>
+          <p>See missing protections like CSP and HSTS, with concise explanations of why they matter.</p>
+          <a class="service-link" href="/product.html">Explore headers <span aria-hidden="true">↗</span></a>
+          <span class="service-decoration decoration-lines" aria-hidden="true"></span>
+        </article>
+
+        <article class="service-card service-card--dark">
+          <div class="service-card-top">
+            <h3><span class="lime-highlight">TLS and certificates</span><br>checked live</h3>
+            <span class="service-number">02</span>
+          </div>
+          <p>Inspect protocol, cipher suite, certificate trust, and expiry from the live connection.</p>
+          <a class="service-link" href="/product.html">Explore TLS <span aria-hidden="true">↗</span></a>
+          <span class="service-decoration decoration-orbit" aria-hidden="true"></span>
+        </article>
+
+        <article class="service-card service-card--dark">
+          <div class="service-card-top">
+            <h3><span class="lime-highlight">Client-side code</span><br>that headers miss</h3>
+            <span class="service-number">03</span>
+          </div>
+          <p>Find outdated libraries, inline scripts, and forms that submit over cleartext HTTP.</p>
+          <a class="service-link" href="/product.html">Explore DOM checks <span aria-hidden="true">↗</span></a>
+          <span class="service-decoration decoration-dots" aria-hidden="true"></span>
+        </article>
+
+        <article class="service-card">
+          <div class="service-card-top">
+            <h3><span class="lime-highlight">Practical fixes</span><br>for real findings</h3>
+            <span class="service-number">04</span>
+          </div>
+          <p>Get remediation notes grounded in the scan, with configuration examples to help you act.</p>
+          <a class="service-link" href="/docs.html">See how it works <span aria-hidden="true">↗</span></a>
+          <span class="service-decoration decoration-spark" aria-hidden="true">✳</span>
+        </article>
       </div>
+    </section>
+
+    <section class="how-section landing-wrap" id="how-it-works">
+      <div class="how-panel">
+        <div>
+          <p class="eyebrow"><span class="lime-highlight">A clearer way to audit</span></p>
+          <h2>Less noise.<br>More next steps.</h2>
+          <p>Run a scan, review the evidence, and move from finding to fix without wading through a wall of generic alerts.</p>
+          <a class="landing-button landing-button--lime" href="/dashboard.html#website-audit">Try a live audit <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="how-steps">
+          <div class="how-step"><span>01</span><div><strong>Enter a public URL</strong><p>Start with a hostname or full URL.</p></div></div>
+          <div class="how-step"><span>02</span><div><strong>Review the evidence</strong><p>See headers, TLS, DOM signals, and a deterministic score.</p></div></div>
+          <div class="how-step"><span>03</span><div><strong>Apply practical fixes</strong><p>Use findings and tailored guidance to improve your posture.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta landing-wrap">
+      <div>
+        <p class="eyebrow"><span class="lime-highlight">Your next step</span></p>
+        <h2>Make your website's security easier to understand.</h2>
+      </div>
+      <a class="landing-button landing-button--dark" href="/dashboard.html#website-audit">Run your first audit <span aria-hidden="true">↗</span></a>
     </section>
   </main>
 
-  <section class="band">
-    <div class="page cta-band">
-      <div>
-        <h2>Audit a live origin in under a minute.</h2>
-        <p>Developer Pro is free. Zero auth. Unlimited scans on this edition.</p>
-      </div>
-      <a class="btn btn-primary" href="/scan.html">Open the scanner</a>
-    </div>
-  </section>
-
-  <footer class="page">
-    <span>SecGuard AI · autonomous web-surface auditing</span>
-    <a href="/docs.html">Documentation</a>
+  <footer class="landing-footer landing-wrap">
+    <a class="landing-brand" href="/">
+      <img src="/secguard-logo.png" alt="">
+      <span>SecGuard<span class="brand-ai"> AI</span></span>
+    </a>
+    <p>Web surface security, made clear.</p>
+    <nav aria-label="Footer navigation">
+      <a href="/product.html">Platform</a>
+      <a href="/docs.html">Docs</a>
+      <a href="/dashboard.html#overview">Console</a>
+    </nav>
   </footer>
-  <script src="/js/nav.js"></script>
+  <script src="/js/landing.js"></script>
 </body>
 </html>
