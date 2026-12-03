@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docs — SecGuard AI</title>
+  <link rel="icon" type="image/png" href="/secguard-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="site-nav">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/secguard-logo.png" alt="">
+      SecGuard AI
+    </a>
+    <nav class="nav-links">
+      <a href="/product.html" data-nav>Product</a>
+      <a href="/docs.html" data-nav>Docs</a>
+      <a class="nav-cta" href="/scan.html" data-nav>Run an audit</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="page-hero reveal">
+      <p class="kicker">Documentation</p>
+      <h1>How to run, read, and export an audit.</h1>
+      <p>Short reference for the scanner, the 100-point grade, and the vectors we measure.</p>
+    </section>
+
+    <div class="docs-layout">
+      <aside class="docs-sidebar">
+        <input type="text" class="docs-search" id="docsSearch" placeholder="Search docs">
+        <div class="docs-cat-title">Guide</div>
+        <a href="#doc-how-to-use" class="docs-nav-link active">How to use</a>
+        <a href="#doc-pipeline-guide" class="docs-nav-link">Pipeline</a>
+        <a href="#doc-understanding-score" class="docs-nav-link">Scoring</a>
+        <a href="#doc-export-guide" class="docs-nav-link">PDF reports</a>
+        <div class="docs-cat-title">Engine</div>
+        <a href="#doc-how-it-works" class="docs-nav-link">How it works</a>
+        <a href="#doc-gemini-reasoning" class="docs-nav-link">Gemini layer</a>
+        <a href="#doc-csp-hsts" class="docs-nav-link">Encyclopedia</a>
+      </aside>
+
+      <div class="docs-content">
+        <section id="doc-how-to-use" class="doc-section">
+          <h1>How to use SecGuard</h1>
+          <p>Open the scanner, enter a public URL, and dispatch. Presets run GitHub, Google, or Cloudflare immediately.</p>
+          <h3>1. Target</h3>
+          <p>Domain or full URL. Example: <code>https://github.com</code>.</p>
+          <h3>2. Dispatch</h3>
+          <p>The job hits an async queue. Live stages show TLS, AST, scoring, Gemini, then persistence.</p>
+          <div class="doc-callout"><strong>Developer Pro:</strong> free, no account, no scan cap on this edition.</div>
+        </section>
+
+        <section id="doc-pipeline-guide" class="doc-section">
+          <h2>Live telemetry pipeline</h2>
+          <ol>
+            <li>Enqueue with retry backoff.</li>
+            <li>TLS handshake, cipher, certificate.</li>
+            <li>Cheerio DOM: scripts, jQuery, form actions.</li>
+            <li>Deterministic 0–100 score.</li>
+            <li>Gemini threat notes and patches.</li>
+            <li>MongoDB snapshot for drift.</li>
+          </ol>
+        </section>
+
+        <section id="doc-understanding-score" class="doc-section">
+          <h2>Scores and grades</h2>
+          <p>The grade is isolated from the model so it cannot invent points.</p>
+          <ul>
+            <li><strong>A (90–100)</strong> Primary headers, modern TLS, no high-risk scripts.</li>
+            <li><strong>B (75–89)</strong> Solid baseline, minor secondary headers missing.</li>
+            <li><strong>C (60–74)</strong> Missing HSTS or CSP.</li>
+            <li><strong>D (40–59)</strong> Clickjacking or legacy libraries.</li>
+            <li><strong>F (&lt;40)</strong> Cleartext forms or broken transport.</li>
+          </ul>
+        </section>
+
+        <section id="doc-how-it-works" class="doc-section">
+          <h2>Under the hood</h2>
+          <p>HTTPS is opened as a TLS socket, not just HTTP metadata. HTML is parsed into an AST so outdated libraries and insecure forms show up even when headers look fine.</p>
+        </section>
+
+        <section id="doc-gemini-reasoning" class="doc-section">
+          <h2>Gemini 3.6 layer</h2>
+          <p>The model only sees verified telemetry. It writes executive risk, CVSS-style notes, and snippets for the issues that exist — Helmet, Nginx, Ingress, CSP — not a generic checklist.</p>
+        </section>
+
+        <section id="doc-csp-hsts" class="doc-section">
+          <h2>Vectors we name</h2>
+          <div class="terms-grid">
+            <div class="term-card">
+              <div class="term-name">Content-Security-Policy</div>
+              <div class="term-desc">Limits scripts and media the browser may run.</div>
+              <div class="term-impact">Cuts XSS and injection.</div>
+            </div>
+            <div class="term-card">
+              <div class="term-name">HSTS</div>
+              <div class="term-desc">Forces HTTPS after the first visit.</div>
+              <div class="term-impact">Stops SSL stripping.</div>
+            </div>
+            <div class="term-card">
+              <div class="term-name">X-Frame-Options</div>
+              <div class="term-desc">Blocks hostile iframe embedding.</div>
+              <div class="term-impact">Stops clickjacking.</div>
+            </div>
+            <div class="term-card">
+              <div class="term-name">Cleartext forms</div>
+              <div class="term-desc">Login or search posted over HTTP.</div>
+              <div class="term-impact">Credentials can be sniffed.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="doc-export-guide" class="doc-section">
+          <h2>PDF audit report</h2>
+          <p>After a scan, export a white A4 report: score, charts, header/TLS/DOM tables, and Gemini patches. Use it for reviews, not as a penetration test.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="page">
+    <span>SecGuard AI docs</span>
+    <a href="/scan.html">Scanner</a>
+  </footer>
+  <script src="/js/nav.js"></script>
+  <script src="/js/docs.js"></script>
+</body>
+</html>

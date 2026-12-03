@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product — SecGuard AI</title>
+  <link rel="icon" type="image/png" href="/secguard-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="site-nav">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/secguard-logo.png" alt="">
+      SecGuard AI
+    </a>
+    <nav class="nav-links">
+      <a href="/product.html" data-nav>Product</a>
+      <a href="/docs.html" data-nav>Docs</a>
+      <a class="nav-cta" href="/scan.html" data-nav>Run an audit</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="page-hero reveal">
+      <p class="kicker">What we do</p>
+      <h1>Three layers. One score. Actionable patches.</h1>
+      <p>SecGuard is not a header checker. It reads the TLS socket, parses the HTML tree, then asks Gemini only about what was found.</p>
+    </section>
+
+    <section class="split">
+      <article class="panel reveal d1">
+        <h3>HTTP security headers</h3>
+        <p>CSP, HSTS, frame options, MIME sniffing, referrer, and permissions policy — present or missing, with impact in one line.</p>
+        <ul>
+          <li>XSS and clickjacking exposure</li>
+          <li>HTTPS downgrade risk</li>
+          <li>Sensor and referrer leakage</li>
+        </ul>
+      </article>
+      <article class="panel reveal d2">
+        <h3>TLS and certificates</h3>
+        <p>Protocol version, AEAD cipher, trust chain, and expiry. The score stays mathematical so the model cannot inflate it.</p>
+        <ul>
+          <li>TLS 1.3 / modern suites</li>
+          <li>Trusted vs self-signed</li>
+          <li>Active validity window</li>
+        </ul>
+      </article>
+      <article class="panel reveal d3">
+        <h3>Client-side AST</h3>
+        <p>Cheerio walks the DOM for patterns headers never show: inline script density, jQuery 1.x/2.x fingerprints, cleartext form actions.</p>
+        <ul>
+          <li>CVE-prone libraries</li>
+          <li>Credential posting over HTTP</li>
+          <li>Script surface size</li>
+        </ul>
+      </article>
+      <article class="panel reveal d4">
+        <h3>Gemini copilot</h3>
+        <p>After the scan, ask for Helmet, Nginx, Kubernetes Ingress, or a CSP that still allows fonts and Stripe. Answers stay tied to the live telemetry.</p>
+        <ul>
+          <li>Executive threat notes</li>
+          <li>Copy-ready patches</li>
+          <li>PDF for stakeholders</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <section class="band">
+    <div class="page cta-band">
+      <div>
+        <h2>Run it against a real hostname.</h2>
+        <p>Presets include GitHub, Google, and Cloudflare.</p>
+      </div>
+      <a class="btn btn-primary" href="/scan.html">Go to scanner</a>
+    </div>
+  </section>
+
+  <footer class="page">
+    <span>SecGuard AI</span>
+    <a href="/docs.html">Scoring and pipeline</a>
+  </footer>
+  <script src="/js/nav.js"></script>
+</body>
+</html>

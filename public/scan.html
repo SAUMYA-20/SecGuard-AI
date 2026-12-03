@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scanner — SecGuard AI</title>
+  <link rel="icon" type="image/png" href="/secguard-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <header class="site-nav">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/secguard-logo.png" alt="">
+      SecGuard AI
+    </a>
+    <nav class="nav-links">
+      <a href="/product.html" data-nav>Product</a>
+      <a href="/docs.html" data-nav>Docs</a>
+      <a class="nav-cta" href="/scan.html" data-nav>Run an audit</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="page-hero reveal">
+      <p class="kicker">Live audit</p>
+      <h1>Dispatch a surface scan.</h1>
+      <p>Headers, TLS, DOM, score, then Gemini. Results stay on this page.</p>
+    </section>
+
+    <div class="scan-shell reveal d2">
+      <div class="scan-head">
+        <span>secguard / autonomous-audit</span>
+        <span class="status-pill"><span class="pulse-dot"></span> Engine online</span>
+      </div>
+      <div class="scan-body">
+        <div class="scan-input-box">
+          <div class="input-field-wrap">
+            <input id="targetInput" type="text" placeholder="github.com or a full URL" value="https://github.com">
+          </div>
+          <button class="btn btn-primary" id="dispatchBtn">Dispatch audit</button>
+        </div>
+        <div class="presets-row">
+          <span class="preset-tag">Presets</span>
+          <button class="chip-target" data-url="https://github.com">github.com</button>
+          <button class="chip-target" data-url="https://google.com">google.com</button>
+          <button class="chip-target" data-url="https://cloudflare.com">cloudflare.com</button>
+        </div>
+
+        <div class="pipeline-panel" id="pipeline">
+          <div class="pipe-step" data-step="0"><span class="marker">○</span> Queue job</div>
+          <div class="pipe-step" data-step="1"><span class="marker">○</span> TLS handshake</div>
+          <div class="pipe-step" data-step="2"><span class="marker">○</span> DOM AST</div>
+          <div class="pipe-step" data-step="3"><span class="marker">○</span> Score rubric</div>
+          <div class="pipe-step" data-step="4"><span class="marker">○</span> Gemini reasoning</div>
+          <div class="pipe-step" data-step="5"><span class="marker">○</span> Persist drift</div>
+        </div>
+
+        <div class="results-section" id="results">
+          <div class="metric-cards-grid">
+            <div class="metric-card">
+              <div class="metric-card-header">
+                <span>Security score</span>
+                <span id="scoreTimestamp"></span>
+              </div>
+              <div>
+                <span class="score-huge-num" id="scoreVal">--</span>
+                <span class="grade-badge-box" id="scoreGrade">Grade --</span>
+              </div>
+              <div class="deductions-box" id="findingsList"></div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-card-header">
+                <span>Drift</span>
+                <span id="driftTarget"></span>
+              </div>
+              <svg class="drift-sparkline" id="sparkline" viewBox="0 0 320 65"></svg>
+              <div class="drift-footnote" id="driftText">Waiting for snapshots.</div>
+            </div>
+          </div>
+
+          <div class="ai-intelligence-panel">
+            <div class="ai-panel-titlebar">
+              <span>Gemini remediation</span>
+              <span class="ai-badge" id="aiModelBadge">gemini-3.6</span>
+            </div>
+            <div class="ai-render-content" id="aiBody"></div>
+          </div>
+
+          <div class="telemetry-tabs-bar">
+            <button class="tel-tab-btn active" data-tab="tab-headers">Headers</button>
+            <button class="tel-tab-btn" data-tab="tab-tls">TLS</button>
+            <button class="tel-tab-btn" data-tab="tab-dom">DOM</button>
+          </div>
+          <div class="tel-tab-pane active" id="tab-headers">
+            <table class="telemetry-data-table">
+              <thead><tr><th>Header</th><th>Standard</th><th>Status</th><th>Impact</th></tr></thead>
+              <tbody id="headersTableBody"></tbody>
+            </table>
+          </div>
+          <div class="tel-tab-pane" id="tab-tls">
+            <table class="telemetry-data-table">
+              <thead><tr><th>Attribute</th><th>Observed</th><th>Evaluation</th></tr></thead>
+              <tbody id="tlsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="tel-tab-pane" id="tab-dom">
+            <table class="telemetry-data-table">
+              <thead><tr><th>Vector</th><th>Observation</th><th>Risk</th></tr></thead>
+              <tbody id="domTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="ai-chat-card">
+            <div class="ai-chat-header">
+              <span>Copilot</span>
+              <span class="ai-chat-status" id="chatStatusText">Online</span>
+            </div>
+            <div class="ai-chat-chips">
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('Write Express Helmet middleware for the missing headers')">Helmet fix</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('How do I set these headers in Nginx?')">Nginx</div>
+              <div class="ai-chat-chip" onclick="sendQuickPrompt('Write a strict CSP that allows Google Fonts and Stripe')">Strict CSP</div>
+            </div>
+            <div class="ai-chat-messages" id="chatMessagesContainer">
+              <div class="chat-msg assistant">
+                <div class="chat-avatar">AI</div>
+                <div class="chat-bubble" id="chatWelcomeBubble">Run an audit, then ask for patches or threat notes.</div>
+              </div>
+            </div>
+            <div class="ai-chat-input-bar">
+              <input class="ai-chat-input" id="chatUserInput" type="text" placeholder="Ask about this scan">
+              <button class="btn btn-primary" id="chatSendBtn">Send</button>
+            </div>
+          </div>
+
+          <div class="action-buttons-bar">
+            <button class="btn btn-ghost sec-action-btn" id="exportPdfBtn">Export PDF report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="pdfPrintContainer" style="display:none; background:#ffffff; color:#0f172a; font-family:'Mona Sans', sans-serif; width: 690px; margin: 0 auto; padding: 18px 20px; box-sizing: border-box; font-size: 11px;">
+    <div style="page-break-inside: avoid; margin-bottom: 16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #1f6b57; padding-bottom: 10px; margin-bottom: 12px;">
+        <div>
+          <div style="font-size:20px; font-weight:700; color:#1c1f24;">SecGuard AI</div>
+          <div style="font-size:10px; color:#64748b;">Web surface security audit</div>
+        </div>
+        <div id="pdfAuditDate" style="font-size:9.5px; color:#94a3b8;"></div>
+      </div>
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 14px; margin-bottom: 12px; display:flex; justify-content:space-between; gap:12px;">
+        <div>
+          <div style="font-size:9.5px; color:#64748b;">TARGET</div>
+          <div style="font-size:14px; font-weight:700;" id="pdfTargetUrl"></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:9px; color:#64748b;">SCORE</div>
+          <div style="font-size:24px; font-weight:800;" id="pdfScoreText">--</div>
+          <div id="pdfGradeBadge" style="font-size:12px; font-weight:700; padding:4px 10px; border-radius:6px; border:1.5px solid #1f6b57;">GRADE --</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 10px;">
+        <div style="border:1px solid #e2e8f0; border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:9px; font-weight:700; color:#475569;">POSTURE</div>
+          <canvas id="pdfScoreChart" width="90" height="90"></canvas>
+        </div>
+        <div style="border:1px solid #e2e8f0; border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:9px; font-weight:700; color:#475569;">VECTORS</div>
+          <canvas id="pdfVectorChart" width="90" height="90"></canvas>
+        </div>
+        <div style="border:1px solid #e2e8f0; border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:9px; font-weight:700; color:#475569;">SEVERITY</div>
+          <canvas id="pdfSeverityChart" width="135" height="95"></canvas>
+        </div>
+      </div>
+    </div>
+    <h3 style="font-size:12.5px; margin-bottom:6px;">1. HTTP security headers</h3>
+    <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #cbd5e1;"><thead><tr style="background:#1c1f24; color:#fff;"><th style="padding:5px;">Header</th><th style="padding:5px;">Standard</th><th style="padding:5px;">Status</th><th style="padding:5px;">Impact</th></tr></thead><tbody id="pdfHeadersTableBody"></tbody></table>
+    <h3 style="font-size:12.5px; margin:14px 0 6px;">2. TLS</h3>
+    <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #cbd5e1;"><thead><tr style="background:#1c1f24; color:#fff;"><th style="padding:5px;">Attribute</th><th style="padding:5px;">Value</th><th style="padding:5px;">Evaluation</th></tr></thead><tbody id="pdfTlsTableBody"></tbody></table>
+    <h3 style="font-size:12.5px; margin:14px 0 6px;">3. DOM AST</h3>
+    <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #cbd5e1;"><thead><tr style="background:#1c1f24; color:#fff;"><th style="padding:5px;">Vector</th><th style="padding:5px;">Observation</th><th style="padding:5px;">Risk</th></tr></thead><tbody id="pdfDomTableBody"></tbody></table>
+    <h3 style="font-size:12.5px; margin:14px 0 6px;">4. Gemini analysis</h3>
+    <div id="pdfAiBody" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:12px; font-size:10.5px;"></div>
+  </div>
+
+  <footer class="page">
+    <span>Scanner</span>
+    <a href="/docs.html">How scoring works</a>
+  </footer>
+  <script src="/js/nav.js"></script>
+  <script src="/js/scanner.js"></script>
+</body>
+</html>
